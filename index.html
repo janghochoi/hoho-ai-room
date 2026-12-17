@@ -823,7 +823,7 @@ function tickerText(){
 
 /* ───────────── 9. 파티클 · 토스트 ───────────── */
 function pushText(x, y, str, color, size){
-  particles.push({type:'text', x:x, y:y, vy:-0.12, life:1.5, max:1.5, text:str, color:color || C.greenD, size:size || SZ(15)});
+  particles.push({type:'text', x:x, y:y, vy:-0.10, life:2.2, max:2.2, text:str, color:color || C.greenD, size:size || SZ(15)});
 }
 function pushParticles(x, y, kind, n){
   for(var i = 0; i < n; i++){
@@ -1755,6 +1755,7 @@ function drawAnimal(a, FB, now){
 function drawParticles(FB){
   particles.forEach(function(pt){
     var al = clamp(pt.life / Math.max(0.01, pt.max), 0, 1);
+    if(pt.type === 'text') al = clamp(pt.life / 0.55, 0, 1);
     var sx = FB.x + pt.x * FB.w, sy = FB.y + pt.y * FB.h;
     ctx.globalAlpha = al;
     if(pt.type === 'heart') drawIcon2('heart', Math.round(sx), Math.round(sy), Math.max(2, Math.round(2 * UI)));
@@ -1880,8 +1881,8 @@ function drawFeedChips(FB){
     var f = FEEDS[k], x = FB.x + SZ(6) + i * (w + gap), on = S.feedKey === k, stock = S.inventory[k] || 0;
     chipBg(x, y, w, ch, on);
     ctx.globalAlpha = stock > 0 ? 1 : 0.55;
-    drawFeedSack(k, x + SZ(9), y + ch / 2, Math.max(2, Math.round(2 * UI)) - 0.5);
-    text(fit(f.name, w - SZ(22), SZ(9.5), on), x + SZ(17), y + SZ(3), SZ(9.5), on ? C.ink : C.ink2, {bold:on});
+    drawFeedSack(k, x + SZ(8), y + ch / 2, Math.max(2, Math.round(1.6 * UI)));
+    text(fit(f.name, w - SZ(24), SZ(9.5), on), x + SZ(19), y + SZ(3), SZ(9.5), on ? C.ink : C.ink2, {bold:on});
     text(String(stock), x + w - SZ(3), y + SZ(11), SZ(9), on ? C.ink : C.ink2, {align:'right'});
     ctx.globalAlpha = 1;
     addHit(x, y, w, ch, function(){ S.feedKey = k; tapPoint(x + w / 2, y + ch / 2); });
@@ -1951,7 +1952,7 @@ function drawTicker(FB){
   var iv = SZ(16);
   drawIcon2('news', x + SZ(11), y + h / 2, Math.max(1, Math.round(1.5 * UI)));
   var tx0 = x + SZ(22), tw = w - SZ(28);
-  var str = tickerText();
+  var str = tickerText() + '    ◆    ';
   var size = SZ(10.5);
   var sw = measure(str, size, true);
   var gapPx = SZ(52);
