@@ -752,7 +752,7 @@ function missionProg(kind, n){
     var reward = S.mission.reward;
     S.funds += reward;
     showToast('미션 완료! +' + won(reward) + ' 보너스');
-    pushText(0.5, 0.5, '+' + won(reward), C.gold);
+    pushText(0.5, 0.5, '+' + won(reward), '#ffe9a3');
     S.mission = newMission(S);
     save();
   }
@@ -1097,7 +1097,7 @@ function doFeed(key){
     var p = nearestPile(a);
     if(p){ a.state = 'walk'; a.tx = p.x; a.ty = p.y; a.pileTarget = p; }
   });
-  for(var i2 = 0; i2 < 6; i2++) pushText(rnd(0.3, 0.7), rnd(0.45, 0.6), '+성장', C.greenD, SZ(13));
+  for(var i2 = 0; i2 < 6; i2++) pushText(rnd(0.3, 0.7), rnd(0.45, 0.6), '+성장', '#f2ffdc', SZ(14));
   showToast(FEEDS[key].name + ' ' + use + '포 뿌렸어요!');
   missionProg('feed', 1);
   save();
@@ -1114,7 +1114,7 @@ function doClean(){
   S.manure = [];
   S.cleanliness = clamp(S.cleanliness + 6 + n * 3, 0, 100);
   sweep = {t0:T, dur:0.9};
-  pushText(0.5, 0.62, '+청결 ' + Math.round(6 + n * 3), C.blueD, SZ(16));
+  pushText(0.5, 0.62, '+청결 ' + Math.round(6 + n * 3), '#e8f8ff', SZ(16));
   for(var i = 0; i < 10; i++) particles.push({type:'dust', x:rnd(0.15,0.85), y:rnd(0.55,0.9), vx:rnd(-0.05,0.05), vy:-rnd(0.03,0.09), life:rnd(0.5,1.0), max:1.0});
   showToast('배설물 ' + n + '개 청소 완료!');
   missionProg('clean', n);
@@ -1131,11 +1131,11 @@ function cleanOne(idx, sx, sy){
   combo.t = T;
   if(combo.n >= 2){
     bonus += combo.n * 1.2;
-    pushText(m.x, m.y - 0.04, '콤보 x' + combo.n + '!', C.red, SZ(14));
+    pushText(m.x, m.y - 0.04, '콤보 x' + combo.n + '!', '#ffd9cf', SZ(14));
   }
   S.cleanliness = clamp(S.cleanliness + bonus, 0, 100);
   pushParticles(m.x, m.y, 'dust', 5);
-  pushText(m.x, m.y - 0.02, '+청결', C.blueD, SZ(12));
+  pushText(m.x, m.y - 0.02, '+청결', '#e8f8ff', SZ(12));
   missionProg('clean', 1);
   save();
 }
@@ -1156,7 +1156,7 @@ function shipAnimal(id){
   var review = pick(REVIEWS[a.sp][g] || ['맛있게 먹었습니다.']).replace('{brand}', brand).replace('{env}', String(eggEnvNumber()));
   pushParticles(pos.x, pos.y - 0.05, 'coin', 12);
   pushParticles(pos.x, pos.y - 0.05, 'star', 7);
-  pushText(pos.x, pos.y - 0.12, '+' + won(price), C.goldD, SZ(18));
+  pushText(pos.x, pos.y - 0.12, '+' + won(price), '#ffe9a3', SZ(18));
   banner = {grade:g, title:spc.name + ' ' + a.n + '번 출하', price:price, review:review, note:'', t0:T, dur:4.6};
   S.evt = null;
   closeSheet();
@@ -1178,7 +1178,7 @@ function shipEggs(){
   var review = pick(REVIEWS.chicken[g] || ['계란 잘 먹었습니다.']).replace('{brand}', REGIONS[S.region].brand.chicken).replace('{env}', String(env));
   pushParticles(0.5, 0.7, 'coin', 14);
   pushParticles(0.5, 0.7, 'star', 8);
-  pushText(0.5, 0.55, '+' + won(price), C.goldD, SZ(18));
+  pushText(0.5, 0.55, '+' + won(price), '#ffe9a3', SZ(18));
   banner = {grade:g, title:'계란 ' + qty + '개 출하', price:price, review:review, note:'사육환경 ' + env + '번 · 개당 ' + won(unit), t0:T, dur:4.6};
   S.evt = null;
   closeSheet();
@@ -1661,9 +1661,9 @@ function drawFeedPile(x, y, now, p){
   ctx.fillStyle = 'rgba(60,40,10,0.16)';
   ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y) + 4, 16 * k + 5, 5, 0, 0, Math.PI * 2); ctx.fill();
   /* 사료 더미 */
-  var rows = [[16, 5, 0], [13, 5, -4], [9, 4, -8], [5, 3, -11]];
+  var rows = [[18, 5, 0], [14, 5, -4], [10, 4, -8], [5, 3, -11]];
   rows.forEach(function(r, i){
-    var w2 = Math.round(r[0] * k * 1.5), hh2 = Math.round(r[1] * k);
+    var w2 = Math.round(r[0] * k * 1.7), hh2 = Math.round(r[1] * k);
     px(x - w2 / 2, y + r[2] * k, w2, hh2, (i === 3) ? p.col : (i === 2 ? p.col2 : p.col));
     px(x - w2 / 2, y + r[2] * k, w2, 2, p.col);
   });
@@ -1771,7 +1771,19 @@ function drawParticles(FB){
       px(sx, sy - 2, 2, 2, pt.col2);
     }
     else if(pt.type === 'text'){
-      text(pt.text, Math.round(sx), Math.round(sy), pt.size || SZ(14), pt.color || C.greenD, {align:'center', bold:true, shadow:true, shadowColor:'rgba(255,255,255,0.7)', shadowOff:1});
+      var tsz = pt.size || SZ(14);
+      setFont(tsz, true);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(84,54,18,0.9)';
+      for(var ddx = -2; ddx <= 2; ddx++){
+        for(var ddy = -2; ddy <= 2; ddy++){
+          if(!ddx && !ddy) continue;
+          ctx.fillText(pt.text, Math.round(sx) + ddx, Math.round(sy) + ddy);
+        }
+      }
+      ctx.fillStyle = pt.color || '#ffffff';
+      ctx.fillText(pt.text, Math.round(sx), Math.round(sy));
     }
     ctx.globalAlpha = 1;
   });
