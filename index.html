@@ -2012,6 +2012,56 @@ function drawTopInfo(FB){
     });
   });
 }
+/* 동물 탭 상세 미니 카드 — 성장% · 예상 등급 · 출하 가능 여부 */
+function drawTapCard(PB){
+  if(!tapCard) return;
+  var age = T - tapCard.t0;
+  if(age > 2.9){ tapCard = null; return; }
+  var a = findAnimal(tapCard.id);
+  if(!a){ tapCard = null; return; }
+  var spc = SPECIES[a.sp];
+  var p = animalPos(a, PB);
+  var u = speciesU(a.sp, PB.w) + 0.6;
+  var sprH = speciesSpriteH(a.sp, u);
+  var w = Math.min(SZ(206), PB.w - SZ(16)), h = SZ(72);
+  var cx = clamp(p.x, PB.x + w / 2 + SZ(6), PB.x + PB.w - w / 2 - SZ(6));
+  var bx = Math.round(cx - w / 2);
+  var by = Math.round(p.y - sprH - SZ(14) - h);
+  var below = false;
+  if(by < PB.y + SZ(130)){ by = Math.round(p.y + SZ(14)); below = true; }
+  var fade = age > 2.2 ? clamp(1 - (age - 2.2) / 0.7, 0, 1) : 1;
+  ctx.globalAlpha = fade;
+  panel(bx, by, w, h, {fill:'rgba(255,251,236,0.98)', border:C.woodD});
+  var tailX = clamp(Math.round(p.x), bx + SZ(16), bx + w - SZ(16));
+  if(!below){ px(tailX - 4, by + h, 8, 4, C.woodD); px(tailX - 2, by + h, 4, 3, '#fffbec'); }
+  else { px(tailX - 4, by - 4, 8, 4, C.woodD); px(tailX - 2, by - 3, 4, 3, '#fffbec'); }
+  text(spc.name + ' ' + a.n + '번', bx + SZ(9), by + SZ(5), SZ(12), C.ink, {bold:true});
+  var g = gradeOf(a.sp, qualityScore(a, false));
+  var inWin = a.month >= spc.shipMin && a.month <= spc.shipMax;
+  var over = a.month > spc.shipMax;
+  var gc = inWin ? C.green : (over ? '#e0a45c' : C.gold);
+  var gtxt = '예상 ' + g;
+  var gw = measure(gtxt, SZ(9.5), true) + SZ(14);
+  var gx = bx + w - gw - SZ(7);
+  px(gx - 1, by + SZ(4), gw + 2, SZ(17), C.woodD);
+  px(gx, by + SZ(5), gw, SZ(15), gc);
+  text(gtxt, gx + gw / 2, by + SZ(6), SZ(9.5), inWin ? C.white : C.ink, {align:'center', bold:true});
+  var gg = clamp((a.month - spc.startMonth) / Math.max(0.01, spc.shipMax - spc.startMonth), 0, 1);
+  var pct = Math.round(gg * 100);
+  text('성장 ' + pct + '%  ·  ' + a.month.toFixed(1) + '개월  ·  ' + Math.round(a.weight) + 'kg', bx + SZ(9), by + SZ(24), SZ(9), C.ink2);
+  var barX = bx + SZ(9), barW = w - SZ(18), barY = by + SZ(39), barH = SZ(8);
+  px(barX, barY, barW, barH, C.woodD);
+  px(barX + 1, barY + 1, barW - 2, barH - 2, '#f2e6c8');
+  var fw2 = Math.round((barW - 2) * gg);
+  if(fw2 > 0) px(barX + 1, barY + 1, fw2, barH - 2, inWin ? C.green : C.gold);
+  var zs = clamp((spc.shipMin - spc.startMonth) / Math.max(0.01, spc.shipMax - spc.startMonth), 0, 1);
+  px(barX + 1 + Math.round((barW - 2) * zs) - 1, barY - 2, 2, barH + 3, C.redD);
+  var stat = inWin ? '출하 적기! 지금 내보내면 최고가'
+           : (over ? '적정기 지남 — 등급이 떨어져요'
+           : '출하까지 ' + (spc.shipMin - a.month).toFixed(1) + '개월 남음');
+  text(fit(stat, w - SZ(18), SZ(9.5), true), bx + SZ(9), by + SZ(51), SZ(9.5), inWin ? C.greenD : (over ? C.redD : C.ink2), {bold:true});
+  ctx.globalAlpha = 1;
+}
 function drawBanner(FB){
   if(!banner) return;
   var age = T - banner.t0;
