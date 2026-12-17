@@ -499,7 +499,9 @@ function wrapLines(str, maxW, size){
   if(cur) lines.push(cur);
   return lines;
 }
+var measuring = false;
 function addHit(x, y, w, h, fn){
+  if(measuring) return;
   if(curClip){
     var cy = y + h / 2;
     if(cy < curClip.y || cy > curClip.y + curClip.h) return;
@@ -1856,15 +1858,23 @@ function sheetContent(type, bx, oy, bw){
 function drawSheet(){
   px(VX, 0, VW, H, 'rgba(4,7,3,0.66)');
   hits.push({x:0, y:0, w:W, h:H, fn:function(){ closeSheet(); }});
-  var ph = Math.min(H - SAT - 16 - SAB, Math.round(H * 0.74));
-  var sx = VX + 4, sw = VW - 8;
+  var maxPh = Math.min(H - SAT - 16 - SAB, Math.round(H * 0.74));
+  var sx = VX + 4, sw = VW - 8, bx = sx + 8, bw = sw - 16;
+  var hh = Math.round(40 * UI);
+  /* 내용 높이를 먼저 재서 시트 높이를 딱 맞춘다 */
+  measuring = true;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(VX, 0, VW, 0); ctx.clip();
+  var measureH = sheetContent(sheet.type, bx, 0, bw);
+  ctx.restore();
+  measuring = false;
+  var ph = Math.min(maxPh, hh + measureH + SZ(8) + SZ(12) + SAB);
   var sy = H - ph - SAB;
   px(sx, sy, sw, H - sy, C.panel);
   px(sx, sy, sw, 3, C.ink);
   px(sx + 3, sy + 3, sw - 6, 2, '#3c5a39');
   px(sx, sy, 2, H - sy, C.ink); px(sx + sw - 2, sy, 2, H - sy, C.ink);
   hits.push({x:sx, y:sy, w:sw, h:H - sy, fn:function(){}});
-  var hh = Math.round(40 * UI);
   var titles = {shop:'상점', feed:'먹이 주기', ship:'출하'};
   var icons = {shop:'shop', feed:'feed', ship:'box'};
   drawIcon2(icons[sheet.type], sx + SZ(22), sy + 10 + hh / 2, 2);
@@ -1873,7 +1883,7 @@ function drawSheet(){
   var cxb = sx + sw - cw - 8, cyb = sy + Math.round((hh - chh) / 2);
   uiButton(cxb, cyb, cw, chh, {fill:C.panel2, shadow:C.ink, label:'X', size:SZ(12), color:C.cream}, function(){ closeSheet(); });
   px(sx + 8, sy + hh, sw - 16, 2, '#3c5a39');
-  var bx = sx + 8, by = sy + hh + 6, bw = sw - 16, bh = Math.max(40, H - SAB - 6 - by);
+  var by = sy + hh + 6, bh = Math.max(40, H - SAB - 6 - by);
   curClip = {y: by, h: bh};
   ctx.save();
   ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
@@ -1881,7 +1891,8 @@ function drawSheet(){
   var contentH = sheetContent(sheet.type, bx, oy, bw);
   ctx.restore();
   curClip = null;
-  sheet.max = Math.max(0, contentH - bh + SZ(8));
+  sheet.max = Math.max(0, contentH + SZ(8) - bh);
+  if(sheet.max < SZ(8)) sheet.max = 0;
   if(sheet.scroll > sheet.max) sheet.scroll = sheet.max;
   if(sheet.scroll < 0) sheet.scroll = 0;
   if(sheet.max > 0){
@@ -1961,24 +1972,24 @@ function drawModal(){
   if(m.type === 'ad'){
     var cw3 = Math.min(VW - 36, Math.round(310 * UI));
     var cx3 = VX + Math.round((VW - cw3) / 2);
-    var ch3 = SZ(140);
+    var ch3 = SZ(158);
     var cy3 = Math.round((H - ch3) / 2);
     px(cx3 + 5, cy3 + 5, cw3, ch3, 'rgba(0,0,0,0.5)');
     px(cx3, cy3, cw3, ch3, C.ink);
     px(cx3 + 3, cy3 + 3, cw3 - 6, ch3 - 6, C.panel);
-    drawIcon2('gift', cx3 + cw3 / 2, cy3 + SZ(28), IS);
+    drawIcon2('gift', cx3 + cw3 / 2, cy3 + SZ(26), IS);
     if(!m.done){
-      text('선택형 광고 시청 중…', cx3 + cw3 / 2, cy3 + SZ(48), SZ(13), C.gold, {align:'center'});
+      text('선택형 광고 시청 중…', cx3 + cw3 / 2, cy3 + SZ(46), SZ(13), C.gold, {align:'center'});
       var prog = clamp((T - m.t0) / 2.2, 0, 1);
-      var pbx = cx3 + SZ(20), pby = cy3 + SZ(76), pbw = cw3 - SZ(40), pbh = SZ(14);
+      var pbx = cx3 + SZ(20), pby = cy3 + SZ(74), pbw = cw3 - SZ(40), pbh = SZ(14);
       px(pbx, pby, pbw, pbh, C.ink); px(pbx + 2, pby + 2, pbw - 4, pbh - 4, '#0f1a0e');
       px(pbx + 2, pby + 2, Math.round((pbw - 4) * prog), pbh - 4, C.green);
       text('모의 재생 · 외부 요청 없음', cx3 + cw3 / 2, cy3 + SZ(98), SZ(10), C.muted, {align:'center', shadow:false});
     } else {
-      text('보상 도착!', cx3 + cw3 / 2, cy3 + SZ(46), SZ(15), C.gold, {align:'center'});
-      text('사육사 스태미나 +50', cx3 + cw3 / 2, cy3 + SZ(70), SZ(12), C.cream, {align:'center', shadow:false});
-      text('배합사료 2포 지급', cx3 + cw3 / 2, cy3 + SZ(88), SZ(12), C.cream, {align:'center', shadow:false});
-      uiButton(cx3 + SZ(20), cy3 + ch3 - SZ(48), cw3 - SZ(40), SZ(38), {label:'확인', size:SZ(13)}, function(){ closeModal(); });
+      text('보상 도착!', cx3 + cw3 / 2, cy3 + SZ(44), SZ(15), C.gold, {align:'center'});
+      text('사육사 스태미나 +50', cx3 + cw3 / 2, cy3 + SZ(68), SZ(12), C.cream, {align:'center', shadow:false});
+      text('배합사료 2포 지급', cx3 + cw3 / 2, cy3 + SZ(86), SZ(12), C.cream, {align:'center', shadow:false});
+      uiButton(cx3 + SZ(20), cy3 + ch3 - SZ(50), cw3 - SZ(40), SZ(38), {label:'확인', size:SZ(13)}, function(){ closeModal(); });
     }
   }
 }
