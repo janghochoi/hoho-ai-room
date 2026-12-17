@@ -483,6 +483,13 @@ function drawChicken(g, cx, footY, u, dir, phase, eat, happy, vt){
 }
 
 function drawSpeciesMini(sp, cx, cy, u){
+  /* 초지 패드 — 크림 배경에서도 흰 동물이 보이도록 */
+  var sw = (sp === 'cow' ? 18 : (sp === 'pig' ? 17 : 12)) * u;
+  var sh = (sp === 'cow' ? 13 : 11) * u;
+  ctx.fillStyle = '#c9eaa6';
+  ctx.beginPath(); ctx.ellipse(cx, cy + sh * 0.34, sw * 0.62, sh * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#e0f6c2';
+  ctx.beginPath(); ctx.ellipse(cx, cy + sh * 0.30, sw * 0.46, sh * 0.18, 0, 0, Math.PI * 2); ctx.fill();
   if(sp === 'cow') drawCow(ctx, cx, cy + Math.round(13 * u / 2), u, 1, 0, false, false, 0.3);
   else if(sp === 'pig') drawPig(ctx, cx, cy + Math.round(11 * u / 2), u, 1, 0, false, false, 0.3);
   else drawChicken(ctx, cx, cy + Math.round(11 * u / 2), u, 1, 0, false, false, 0.3);
