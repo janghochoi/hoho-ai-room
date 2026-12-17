@@ -402,7 +402,7 @@ function drawCow(g, cx, footY, u, dir, phase, eat, happy, vt){
   rc(g,x0,y0,u,flip,TW, 7,7,1,1,PATCH);
   if(vt > 0.55) rc(g,x0,y0,u,flip,TW, 10,7,2,1,PATCH);
   /* 젖통 */
-  rc(g,x0,y0,u,flip,TW, 5,9,2,1,'#f7b7b2');
+  rc(g,x0,y0,u,flip,TW, 5,9,1,1,'#eaa9a4');
   /* 가까운 다리 */
   rc(g,x0,y0,u,flip,TW, 4+step,9,2,3,BODY);
   rc(g,x0,y0,u,flip,TW, 10-step,9,2,3,BODY);
@@ -1801,7 +1801,7 @@ function drawParticles(FB){
 function drawWeatherOverlay(FB, now){
   var key = S.weather;
   ctx.save();
-  ctx.beginPath(); ctx.rect(FB.x, FB.y + (scene ? scene.skyH : 0) - 10, FB.w, FB.h * 2); ctx.clip();
+  ctx.beginPath(); ctx.rect(FB.x, FB.y, FB.w, FB.h); ctx.clip();
   if(key === 'sunny'){
     ctx.fillStyle = 'rgba(255,246,170,0.35)';
     for(var i = 0; i < 5; i++){
@@ -1811,7 +1811,7 @@ function drawWeatherOverlay(FB, now){
       ctx.fillRect(Math.round(sx2) + 4, Math.round(sy2) + 5, 2, 2);
     }
   } else if(key === 'rain'){
-    ctx.fillStyle = 'rgba(120,180,230,0.13)'; ctx.fillRect(FB.x, FB.y, FB.w, FB.h);
+    ctx.fillStyle = 'rgba(96,150,200,0.20)'; ctx.fillRect(FB.x, FB.y, FB.w, FB.h);
     ctx.fillStyle = 'rgba(160,215,255,0.75)';
     for(var r2 = 0; r2 < 40; r2++){
       var rx = FB.x + ((r2 * 97 + now * 190) % (FB.w + 80)) - 40;
@@ -1825,7 +1825,7 @@ function drawWeatherOverlay(FB, now){
       ctx.fillRect(Math.round(px2 - 14), Math.round(py2), 28, 4);
     }
   } else if(key === 'cold'){
-    ctx.fillStyle = 'rgba(210,240,255,0.16)'; ctx.fillRect(FB.x, FB.y, FB.w, FB.h);
+    ctx.fillStyle = 'rgba(205,238,255,0.20)'; ctx.fillRect(FB.x, FB.y, FB.w, FB.h);
     ctx.fillStyle = 'rgba(255,255,255,0.95)';
     for(var j = 0; j < 34; j++){
       var snx = FB.x + ((j * 67 + now * 24) % FB.w);
@@ -1834,7 +1834,7 @@ function drawWeatherOverlay(FB, now){
       if(j % 4 === 0) ctx.fillRect(Math.round(snx) + 3, Math.round(sny) + 3, 2, 2);
     }
   } else if(key === 'heat'){
-    ctx.fillStyle = 'rgba(255,180,80,0.10)'; ctx.fillRect(FB.x, FB.y, FB.w, FB.h);
+    ctx.fillStyle = 'rgba(255,168,90,0.13)'; ctx.fillRect(FB.x, FB.y, FB.w, FB.h);
     ctx.fillStyle = 'rgba(255,235,160,0.20)';
     for(var k = 0; k < 6; k++){
       var hy = FB.y + ((now * 28 + k * FB.h / 6) % FB.h);
