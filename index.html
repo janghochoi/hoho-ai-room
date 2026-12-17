@@ -140,31 +140,31 @@ var WEATHERS = {
 var SPECIES = {
   cow: {
     key:'cow', name:'소', unit:'두', walk:0.052,
-    monthsPerDay:1.6, startMonth:21, shipMin:28, shipMax:30, maxMonth:34,
+    monthsPerDay:1.6, startMonth:21, shipMin:28, shipMax:32, maxMonth:34,
     startWeight:320, shipWeight:900, overWeight:1010,
     buyCost:3000000, unlockCost:0, capacity:8, startFunds:15000000, startCount:2,
     staminaFeed:8, metricNames:['마블링','등급','사료비'],
     prices:{'1++':21000000, '1+':16500000, '1':13000000, '2':10500000, '3':8500000},
     grades:[['1++',86], ['1+',76], ['1',64], ['2',52], ['3',0]],
-    sub:'28~30개월 출하 · 마블링 1++~3등급',
+    sub:'28~32개월 출하 · 마블링 1++~3등급',
     voice:['음매~','음메에~','뭐하니?'],
     eats:'#8fd35f'
   },
   pig: {
     key:'pig', name:'돼지', unit:'마리', walk:0.062,
-    monthsPerDay:1.0, startMonth:1.2, shipMin:5.5, shipMax:6.5, maxMonth:8,
+    monthsPerDay:1.0, startMonth:1.2, shipMin:5.5, shipMax:7.5, maxMonth:8,
     startWeight:25, shipWeight:112, overWeight:124,
     buyCost:180000, unlockCost:1500000, capacity:16, startFunds:6000000, startCount:5,
     staminaFeed:8, metricNames:['지방균형','회전율','단가'],
     prices:{'1+':470000, '1':400000, '2':330000, '등외':250000},
     grades:[['1+',80], ['1',66], ['2',52], ['등외',0]],
-    sub:'보리돈·녹차돈 · 5.5~6.5개월 회전',
+    sub:'보리돈·녹차돈 · 5.5~7.5개월 회전',
     voice:['꿀꿀!','꿀꿀꿀','냠냠'],
     eats:'#8fd35f'
   },
   chicken: {
     key:'chicken', name:'닭', unit:'수', walk:0.080,
-    monthsPerDay:0.7, startMonth:2, shipMin:5, shipMax:7, maxMonth:9,
+    monthsPerDay:0.7, startMonth:2, shipMin:5, shipMax:9, maxMonth:11,
     startWeight:0.8, shipWeight:2, overWeight:2.1,
     buyCost:12000, unlockCost:500000, capacity:30, startFunds:2500000, startCount:10,
     staminaFeed:5, metricNames:['산란율','노른자','사육환경'],
