@@ -1979,6 +1979,15 @@ function drawEventStrip(x, y, w, h){
   ctx.globalAlpha = 1;
 }
 /* 상단 둘째 줄 — 미션 칩(왼쪽) + 사료 칩(오른쪽 컴팩트) */
+function hasOverdue(){
+  if(!S) return false;
+  for(var i = 0; i < S.animals.length; i++){
+    var a = S.animals[i];
+    if(a.sp === 'chicken') continue;
+    if(a.month > SPECIES[a.sp].shipMax) return true;
+  }
+  return false;
+}
 function guideActive(){
   return !!(S && !guideOff && S.shipCount < 1 && (T - guideT0) <= 180);
 }
@@ -1995,6 +2004,8 @@ function drawTopInfo(FB){
       gstr = (S.tut.clean ? '✓' : '1)') + ' 청소 → ' + (S.tut.feed ? '✓' : '2)') + ' 먹이 → 3) 출하!';
     } else if(readyCount() > 0){
       gstr = '지금 출하할 수 있어요 → [출하]';
+    } else if(hasOverdue()){
+      gstr = '적기 지남 — [출하]로 바로 내보내기';
     } else {
       gstr = '동물이 자라는 중… 성장하면 출하!';
     }
@@ -2327,7 +2338,8 @@ function drawTitle(){
     goSelect();
   });
   /* 목장 시작 버튼 장식 */
-  drawIcon2('cow', btnX + SZ(30), btnY + startH / 2, Math.max(2, Math.round(2 * UI)));
+  var tu = Math.max(2, Math.round(1.9 * UI));
+  drawCow(ctx, btnX + SZ(34), btnY + startH / 2 + Math.round(6.5 * tu), tu, 1, 0, false, true, 0.35);
   drawIcon2('star', btnX + bw - SZ(26), btnY + startH / 2 - SZ(6), Math.max(1, Math.round(1.6 * UI)));
   if(hasSave){
     var cy2 = btnY + startH + SZ(10);
