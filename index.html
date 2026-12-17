@@ -1095,12 +1095,13 @@ function buildTerrain(FB){
   var bx = 8, by = Math.max(8, Math.round(fh * 0.03));
   var bw = Math.min(Math.round(fw * 0.34), 130), bh = Math.min(Math.round(fh * 0.24), 74);
   gpx(g, bx - 2, by + bh - 2, bw + 6, 6, 'rgba(0,0,0,0.22)');
-  gpx(g, bx, by + 12, bw, bh - 12, '#a63c2e');
-  for(var s2 = 0; s2 < bh - 12; s2 += 7) gpx(g, bx, by + 12 + s2, bw, 2, '#8f2f24');
+  gpx(g, bx, by + 12, bw, bh - 12, '#b2412f');
+  for(var s2 = 0; s2 < bh - 12; s2 += 7) gpx(g, bx, by + 12 + s2, bw, 2, '#963124');
   for(var r2 = 0; r2 < 14; r2++){
     var rw = bw + 12 - r2 * 1.6;
-    gpx(g, bx - 6 + r2 * 0.8, by + 11 - r2, rw, 2, (r2 % 3 === 0) ? '#6f2018' : '#7f2b1f');
+    gpx(g, bx - 6 + r2 * 0.8, by + 11 - r2, rw, 2, (r2 % 3 === 0) ? '#4f140f' : '#6a1d16');
   }
+  gpx(g, bx, by + 12, bw, 2, '#f7efcd');
   /* 헛간 문 */
   gpx(g, bx + bw / 2 - 10, by + bh - 26, 20, 24, '#3d2513');
   gpx(g, bx + bw / 2 - 10, by + bh - 26, 20, 2, '#2a1a0d');
@@ -1205,11 +1206,12 @@ function drawFeedPile(x, y, now){
 }
 function drawManure(x, y, now){
   x = Math.round(x); y = Math.round(y);
-  px(x - 5, y - 2, 10, 5, '#7a5230');
-  px(x - 3, y - 5, 6, 3, '#8f6238');
-  px(x - 1, y - 7, 2, 2, '#a8794c');
+  px(x - 7, y - 1, 14, 6, '#3a2414');
+  px(x - 6, y - 2, 12, 5, '#7a5230');
+  px(x - 4, y - 6, 8, 4, '#8f6238');
+  px(x - 2, y - 8, 4, 2, '#a8794c');
   var fx = Math.round(Math.sin(now * 5 + x) * 6), fy = Math.round(Math.cos(now * 4 + x) * 3);
-  px(x + 4 + fx, y - 8 + fy, 2, 2, '#f7efcd');
+  px(x + 5 + fx, y - 10 + fy, 2, 2, '#f7efcd');
 }
 function drawAnimal(a, FB, now){
   var p = animalPos(a, FB);
@@ -1287,16 +1289,25 @@ function drawWeatherOverlay(FB, now){
     ctx.fillStyle = 'rgba(255,255,255,0.5)';
     ctx.fillRect(FB.x, FB.y + FB.h - 10, FB.w, 6);
   } else if(key === 'heat'){
-    ctx.fillStyle = 'rgba(255,120,30,0.10)'; ctx.fillRect(FB.x, FB.y, FB.w, FB.h);
-    ctx.fillStyle = 'rgba(255,220,120,0.22)';
-    for(var g2 = 0; g2 < 8; g2++){
-      var gl = 70 - g2 * 7;
-      ctx.fillRect(Math.round(FB.x + FB.w - gl - 6), Math.round(FB.y + 4 + g2 * 5), gl, 5);
+    ctx.fillStyle = 'rgba(255,110,20,0.14)'; ctx.fillRect(FB.x, FB.y, FB.w, FB.h);
+    ctx.fillStyle = 'rgba(255,236,150,0.45)';
+    var hx = FB.x + FB.w - 30, hy0 = FB.y + 16;
+    ctx.fillRect(Math.round(hx - 8), Math.round(hy0 + 12), 32, 6);
+    ctx.fillRect(Math.round(hx + 4), Math.round(hy0), 8, 32);
+    ctx.fillStyle = 'rgba(255,214,90,0.85)';
+    ctx.fillRect(Math.round(hx - 4), Math.round(hy0 + 8), 24, 24);
+    ctx.fillRect(Math.round(hx), Math.round(hy0 + 4), 16, 32);
+    ctx.fillRect(Math.round(hx - 8), Math.round(hy0 + 12), 32, 16);
+    ctx.fillStyle = 'rgba(255,240,160,0.3)';
+    for(var g2 = 0; g2 < 5; g2++){
+      var gl = 120 - g2 * 14;
+      ctx.fillRect(Math.round(FB.x + FB.w - gl - 8), Math.round(FB.y + 40 + g2 * 8), gl, 5);
     }
-    ctx.fillStyle = 'rgba(255,230,150,0.18)';
-    for(var k = 0; k < 4; k++){
-      var hy = FB.y + ((now * 30 + k * FB.h / 4) % FB.h);
-      ctx.fillRect(FB.x, Math.round(hy), FB.w, 3);
+    ctx.fillStyle = 'rgba(255,225,140,0.24)';
+    for(var k = 0; k < 6; k++){
+      var hy = FB.y + ((now * 34 + k * FB.h / 6) % FB.h);
+      ctx.fillRect(FB.x, Math.round(hy), FB.w, 4);
+      ctx.fillRect(FB.x, Math.round(hy) + 8, FB.w, 2);
     }
   }
   ctx.restore();
@@ -1396,7 +1407,7 @@ function drawHud(FB){
   var spW = SZ(66);
   var spX = VX + VW - p - spW;
   var spLabel = S.speed === 0 ? 'II 정지' : (S.speed === 2 ? '▶▶ 2x' : '▶ 1x');
-  uiButton(spX, y1, spW, r1, {fill:C.panel2, shadow:C.ink, label:spLabel, size:SZ(11)}, function(){
+  uiButton(spX, y1, spW, r1, {fill:C.panel2, shadow:C.ink, label:spLabel, size:SZ(11), color:C.cream}, function(){
     S.speed = S.speed === 1 ? 2 : (S.speed === 2 ? 0 : 1);
     save();
   });
