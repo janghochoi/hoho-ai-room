@@ -1,0 +1,1625 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141a10">
+<title>도트 축산 타이쿤 v2</title>
+<style>
+  :root{
+    --ink:#0d1109;
+    --ink2:#1b2718;
+    --panel:#22301c;
+    --panel2:#2c3d24;
+    --cream:#f7efcd;
+    --muted:#a8c296;
+    --gold:#f6c945;
+    --gold-d:#8a6a0c;
+    --green:#7ccb51;
+    --green-d:#2f5a1f;
+    --red:#e2603f;
+    --sky:#8fd3e8;
+    --grass:#4f8f3a;
+    --grass2:#57993f;
+    --grass3:#47852f;
+    --wood:#8a5a2b;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{
+    margin:0;padding:0;
+    height:100vh;
+    height:100dvh;
+    overflow:hidden;
+    overscroll-behavior:none;
+    touch-action:manipulation;
+    background:var(--ink);
+  }
+  body{
+    font-family:'Galmuri11', monospace;
+    color:var(--cream);
+    letter-spacing:.01em;
+    -webkit-user-select:none;user-select:none;
+    -webkit-text-size-adjust:100%;
+    position:fixed;inset:0;
+    height:100dvh;
+    overflow:hidden;
+  }
+  b,strong{font-weight:900}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+  .off{display:none !important}
+
+  /* ---------- screens ---------- */
+  .screen{
+    position:absolute;inset:0;
+    display:flex;flex-direction:column;
+    overflow:hidden;
+  }
+
+  /* ---------- start screen ---------- */
+  #startScreen{
+    padding:calc(env(safe-area-inset-top,0px) + 8px) 10px calc(env(safe-area-inset-bottom,0px) + 8px);
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 2px, transparent 2px 4px),
+      radial-gradient(circle at 50% 0%, #22331d 0%, #121a10 72%);
+    gap:8px;
+  }
+  .start-top{display:flex;align-items:center;justify-content:space-between;flex:0 0 auto}
+  .logo{font-size:19px;font-weight:900;color:var(--cream);text-shadow:2px 2px 0 var(--ink)}
+  .logo em{font-style:normal;color:var(--gold)}
+  .ver{font-size:11px;color:var(--muted);border:2px solid #3c5a39;background:#162414;padding:2px 7px}
+
+  .species-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:0 0 auto}
+  .tab{
+    font-weight:900;font-size:15px;color:var(--cream);
+    background:var(--panel2);
+    border:3px solid var(--ink);
+    box-shadow:0 4px 0 var(--ink);
+    padding:9px 2px;
+    transition:transform .05s;
+  }
+  .tab:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+  .tab.active{background:var(--gold);color:var(--ink);box-shadow:0 4px 0 var(--gold-d)}
+  .rec-line{
+    flex:0 0 auto;margin:0;
+    font-size:11px;line-height:1.4;color:var(--green);
+    background:#162414;border-left:4px solid var(--green);
+    padding:5px 7px;
+  }
+  .rec-line b{color:var(--gold)}
+
+  .mapbox{flex:1 1 auto;min-height:96px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .map-wrap{position:relative;height:100%;aspect-ratio:18/20;max-width:100%}
+  #mapSvg{position:absolute;inset:0;width:100%;height:100%;display:block;shape-rendering:crispEdges}
+  .land-a{fill:#5a8b49}
+  .land-b{fill:#6ea25a}
+  .node{
+    position:absolute;transform:translate(-50%,-50%);
+    display:flex;flex-direction:column;align-items:center;gap:2px;z-index:2;
+  }
+  .node-pin{width:14px;height:14px;background:var(--cream);border:3px solid var(--ink);box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+  .node-label{font-size:11px;font-weight:900;white-space:nowrap;background:var(--ink);color:var(--cream);padding:1px 5px;border:2px solid #000}
+  .node-rec{display:none;position:absolute;top:-14px;right:-30px;font-size:9px;font-weight:900;color:var(--ink);background:var(--green);padding:0 3px;border:2px solid var(--ink);white-space:nowrap}
+  .node.rec .node-rec{display:block}
+  .node.selected .node-pin{background:var(--gold);box-shadow:0 0 0 3px rgba(246,201,69,.35);animation:blink 1s steps(2) infinite}
+  .node.selected .node-label{background:var(--gold);color:var(--ink)}
+  @keyframes blink{50%{background:#fff2b0}}
+
+  .trait{
+    flex:0 0 auto;background:var(--panel);border:3px solid var(--ink);
+    box-shadow:4px 4px 0 rgba(0,0,0,.45);
+  }
+  .trait-head{display:flex;align-items:center;justify-content:space-between;padding:6px 9px;border-bottom:2px dashed #3c5a39;font-size:15px}
+  .stars{font-size:12px;letter-spacing:1px}
+  .star-on{color:var(--gold)}
+  .star-off{color:#4c6a4b}
+  .trait-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:7px 8px;border-bottom:2px dashed #3c5a39}
+  .metric{background:#1a2a19;border:2px solid var(--ink);padding:4px 5px 5px;min-width:0}
+  .metric-name{font-size:9px;color:var(--muted);display:block;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .metric-val{font-size:13px;font-weight:900;display:block;margin-bottom:4px;white-space:nowrap}
+  .metric-bar{height:6px;background:#0f1a0e;border:2px solid var(--ink)}
+  .metric-fill{height:100%;background:var(--green)}
+  .metric-fill.cost{background:#f29a4a}
+  .trait-hint{padding:6px 9px;font-size:10.5px;line-height:1.35;color:var(--cream);background:#1d2f1b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trait-hint .dot{color:var(--gold)}
+
+  .btn-start{
+    flex:0 0 auto;
+    font-weight:900;font-size:17px;color:var(--ink);background:var(--gold);
+    border:3px solid var(--ink);box-shadow:0 5px 0 var(--gold-d);
+    padding:13px 10px;transition:transform .05s;
+  }
+  .btn-start:active{transform:translateY(4px);box-shadow:0 1px 0 var(--gold-d)}
+
+  /* ---------- ranch ---------- */
+  #ranchScreen{background:var(--panel)}
+  .hud{
+    flex:0 0 auto;
+    background:linear-gradient(#26361f,#1b2718);
+    border-bottom:3px solid var(--ink);
+    padding:calc(env(safe-area-inset-top,0px) + 5px) 9px 6px;
+  }
+  .hud-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .ranch-name{font-size:13px;font-weight:900;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .speed{font-size:11px;font-weight:900;color:var(--cream);background:var(--panel2);border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);padding:3px 8px;white-space:nowrap}
+  .speed:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+  .hud-stats{display:grid;grid-template-columns:1.4fr 1fr 1.1fr .8fr;gap:5px;margin-top:6px}
+  .stat{
+    display:flex;align-items:center;gap:3px;min-width:0;
+    background:#152112;border:2px solid var(--ink);padding:3px 5px;
+  }
+  .stat i{font-style:normal;font-size:11px;flex:0 0 auto}
+  .stat b{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stam{display:flex;align-items:center;gap:6px;margin-top:5px}
+  .stam-ico{font-size:12px}
+  .stam .bar{flex:1 1 auto;height:12px;background:#0f1a0e;border:2px solid var(--ink);padding:1px}
+  .stam .bar i{display:block;height:100%;background:linear-gradient(90deg,#7ccb51,#f6c945);transition:width .2s steps(4)}
+  .stam b{font-size:10.5px;color:var(--gold);width:26px;text-align:right}
+
+  .fieldwrap{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;background:var(--grass)}
+  #field{display:block;width:100%;height:100%;touch-action:manipulation}
+  .selinfo{
+    position:absolute;left:7px;right:7px;bottom:7px;
+    background:rgba(15,21,11,.82);
+    border:2px solid var(--ink);
+    box-shadow:0 3px 0 rgba(0,0,0,.4);
+    padding:5px 7px 6px;
+    backdrop-filter:blur(2px);
+  }
+  .sel-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .sel-row b{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .grade-chip{font-size:10px;font-weight:900;color:var(--ink);background:var(--green);padding:1px 5px;border:2px solid var(--ink);white-space:nowrap}
+  .grade-chip.warn{background:var(--gold)}
+  .grade-chip.bad{background:#d89a5c}
+  .gauge{position:relative;height:9px;margin-top:4px;background:#0c1308;border:2px solid var(--ink);overflow:hidden}
+  .gauge .zone{position:absolute;top:0;bottom:0;background:#3f7d2a}
+  .gauge .needle{position:absolute;top:-3px;bottom:-3px;width:4px;margin-left:-2px;background:var(--gold);box-shadow:0 0 0 1px var(--ink)}
+  .sel-meta{font-size:9.5px;color:var(--muted);margin-top:3px;display:flex;justify-content:space-between;gap:6px}
+  .sel-meta span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .actions{
+    flex:0 0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
+    padding:8px 7px calc(env(safe-area-inset-bottom,0px) + 8px);
+    background:#1b2718;border-top:3px solid var(--ink);
+  }
+  .actions button{
+    display:flex;flex-direction:column;align-items:center;gap:1px;
+    background:var(--panel2);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);
+    padding:7px 2px 6px;transition:transform .05s;
+  }
+  .actions button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+  .actions button span{font-size:21px;line-height:1.05}
+  .actions button b{font-size:12px;font-weight:900}
+
+  /* ---------- sheet ---------- */
+  .sheet{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end}
+  .sheet-bg{position:absolute;inset:0;background:rgba(6,9,4,.6)}
+  .sheet-panel{
+    position:relative;max-height:80dvh;display:flex;flex-direction:column;
+    background:var(--panel);
+    border-top:3px solid var(--ink);
+    box-shadow:0 -6px 0 rgba(0,0,0,.35);
+    padding-bottom:env(safe-area-inset-bottom,0px);
+    animation:up .16s steps(3) both;
+  }
+  @keyframes up{from{transform:translateY(24px)}to{transform:translateY(0)}}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;padding:9px 11px;border-bottom:3px dashed #3c5a39}
+  .sheet-head b{font-size:15px;color:var(--gold)}
+  .sheet-head button{font-size:16px;font-weight:900;background:var(--panel2);border:2px solid var(--ink);padding:1px 8px}
+  .sheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:9px 10px 14px;overscroll-behavior:contain}
+  .sec{font-size:12px;color:var(--muted);margin:12px 0 6px;letter-spacing:.03em}
+  .sec:first-child{margin-top:2px}
+  .card{
+    display:flex;align-items:center;gap:8px;
+    background:#1c2a19;border:2px solid var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.4);
+    padding:7px 8px;margin-bottom:6px;
+  }
+  .card.locked{opacity:.72}
+  .card-ico{font-size:22px;width:28px;text-align:center;flex:0 0 auto}
+  .card-main{flex:1 1 auto;min-width:0}
+  .card-main b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-main small{display:block;font-size:9.5px;color:var(--muted);line-height:1.35;margin-top:1px}
+  .buy{
+    flex:0 0 auto;font-size:10.5px;font-weight:900;color:var(--ink);background:var(--gold);
+    border:2px solid var(--ink);box-shadow:0 3px 0 var(--gold-d);padding:5px 6px;text-align:center;line-height:1.2;
+  }
+  .buy:active{transform:translateY(2px);box-shadow:0 1px 0 var(--gold-d)}
+  .buy.off{background:#5a6a50;color:#c9d6be;box-shadow:0 3px 0 #26301f}
+  .buy small{font-size:9px}
+  .ghost{display:block;width:100%;margin-top:14px;font-size:11px;color:var(--muted);background:#1a2417;border:2px dashed #3c5a39;padding:8px}
+  .empty{font-size:11px;color:var(--muted);text-align:center;padding:14px 6px;line-height:1.5}
+  .shiprow{display:flex;align-items:center;gap:8px;background:#1c2a19;border:2px solid var(--ink);padding:7px 8px;margin-bottom:6px}
+  .shiprow .g{margin-left:auto;font-size:10px;font-weight:900;color:var(--ink);background:var(--green);border:2px solid var(--ink);padding:1px 5px;white-space:nowrap}
+
+  /* ---------- modal ---------- */
+  .modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(6,9,4,.72)}
+  .modal-card{
+    width:100%;max-width:330px;
+    background:var(--panel);border:3px solid var(--ink);
+    box-shadow:0 6px 0 rgba(0,0,0,.5), inset 0 0 0 2px #3c5a39;
+    padding:14px 13px;text-align:center;
+    animation:pop .18s steps(3) both;
+  }
+  @keyframes pop{from{transform:scale(.94);opacity:.4}to{transform:scale(1);opacity:1}}
+  .grade-badge{
+    display:inline-block;font-size:30px;font-weight:900;color:var(--ink);
+    background:var(--gold);border:3px solid var(--ink);box-shadow:0 4px 0 var(--gold-d);
+    padding:3px 14px;margin-bottom:8px;
+  }
+  .modal-title{font-size:13px;margin-bottom:3px}
+  .modal-money{font-size:20px;font-weight:900;color:var(--green);margin-bottom:9px;text-shadow:2px 2px 0 var(--ink)}
+  .review{
+    font-size:11.5px;line-height:1.5;color:var(--cream);
+    background:#16210f;border:2px solid var(--ink);padding:8px 9px;text-align:left;
+    margin-bottom:4px;
+  }
+  .review-by{font-size:9.5px;color:var(--muted);text-align:right;margin-bottom:11px}
+  .modal-card .ok{
+    display:block;width:100%;font-size:14px;font-weight:900;color:var(--ink);background:var(--gold);
+    border:3px solid var(--ink);box-shadow:0 4px 0 var(--gold-d);padding:9px;
+  }
+  .modal-card .ok:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gold-d)}
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed;left:50%;transform:translateX(-50%);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 96px);
+    z-index:60;max-width:88%;
+    background:rgba(15,21,11,.94);border:2px solid var(--gold);
+    padding:7px 11px;font-size:11.5px;color:var(--cream);text-align:center;
+    animation:pop .14s steps(3) both;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════ 첫 화면 ══════════ -->
+<section id="startScreen" class="screen">
+  <div class="start-top">
+    <div class="logo">🌱 도트 축산 <em>타이쿤</em></div>
+    <div class="ver">v2</div>
+  </div>
+
+  <div class="species-tabs" id="speciesTabs">
+    <button class="tab active" data-sp="cow">🐄 소</button>
+    <button class="tab" data-sp="pig">🐖 돼지</button>
+    <button class="tab" data-sp="chicken">🐓 닭</button>
+  </div>
+
+  <p class="rec-line" id="recLine"></p>
+
+  <div class="mapbox">
+    <div class="map-wrap">
+      <svg id="mapSvg" viewBox="0 0 180 200" aria-hidden="true"></svg>
+      <div id="mapNodes"></div>
+    </div>
+  </div>
+
+  <div class="trait">
+    <div class="trait-head">
+      <b id="regionName">강원 횡성</b>
+      <span class="stars" id="regionStars"></span>
+    </div>
+    <div class="trait-metrics" id="metricRow"></div>
+    <div class="trait-hint" id="hintRow"></div>
+  </div>
+
+  <button class="btn-start" id="btnStart">목장 시작 ▶</button>
+</section>
+
+<!-- ══════════ 목장 메인 ══════════ -->
+<section id="ranchScreen" class="screen off">
+  <header class="hud">
+    <div class="hud-top">
+      <span class="ranch-name" id="ranchName">🐄 소 · 강원 횡성</span>
+      <button class="speed" id="speedBtn">▶ 1x</button>
+    </div>
+    <div class="hud-stats">
+      <span class="stat"><i>💰</i><b id="hudFunds">0</b></span>
+      <span class="stat"><i>📅</i><b id="hudDays">D+0</b></span>
+      <span class="stat"><i id="hudWIcon">☀️</i><b id="hudWeather">맑음</b></span>
+      <span class="stat"><i>🧹</i><b id="hudClean">80</b></span>
+    </div>
+    <div class="stam">
+      <span class="stam-ico">⚡</span>
+      <div class="bar"><i id="stamFill" style="width:100%"></i></div>
+      <b id="stamTxt">100</b>
+    </div>
+  </header>
+
+  <div class="fieldwrap" id="fieldwrap">
+    <canvas id="field"></canvas>
+    <div class="selinfo" id="selInfo">
+      <div class="sel-row">
+        <b id="selName">🐄 1번 소</b>
+        <span class="grade-chip" id="selGrade">예상 1+</span>
+      </div>
+      <div class="gauge"><span class="zone" id="gaugeZone"></span><i class="needle" id="shipNeedle"></i></div>
+      <div class="sel-meta"><span id="selMeta">24개월 · 620kg</span><span id="selHint">출하 적정 28~30개월</span></div>
+    </div>
+  </div>
+
+  <nav class="actions">
+    <button data-act="shop"><span>🛒</span><b>상점</b></button>
+    <button data-act="feed"><span>🌾</span><b>먹이</b></button>
+    <button data-act="clean"><span>🧹</span><b>청소</b></button>
+    <button data-act="ship"><span>📦</span><b>출하</b></button>
+  </nav>
+</section>
+
+<!-- ══════════ 시트 / 모달 / 토스트 ══════════ -->
+<div id="sheet" class="sheet off">
+  <div class="sheet-bg" id="sheetBg"></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true">
+    <div class="sheet-head"><b id="sheetTitle"></b><button id="sheetClose" aria-label="닫기">✕</button></div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+</div>
+
+<div id="modal" class="modal off"><div class="modal-card" id="modalCard"></div></div>
+<div id="toast" class="toast off"></div>
+
+<script>
+'use strict';
+
+/* ════════════════ helpers ════════════════ */
+var $ = function(id){ return document.getElementById(id); };
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function rnd(a,b){ return a + Math.random()*(b-a); }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function fmtMoney(v){
+  v = Math.round(v);
+  var s = v<0 ? '-' : ''; v = Math.abs(v);
+  if(v >= 100000000) return s + (Math.round(v/100000000*10)/10).toLocaleString('ko-KR') + '억';
+  if(v >= 10000){
+    var m = v/10000;
+    var t = (m>=100 ? Math.round(m) : Math.round(m*10)/10).toLocaleString('ko-KR');
+    return s + t + '만';
+  }
+  return s + v.toLocaleString('ko-KR');
+}
+function won(v){ return fmtMoney(v) + '원'; }
+
+/* ════════════════ data ════════════════ */
+var DAY_SECONDS = 12;
+
+var FEEDS = {
+  base:     {key:'base',     name:'배합사료',      icon:'🌾', q:56, price:40000,  qty:10, desc:'무난한 기본 배합'},
+  roughage: {key:'roughage', name:'조사료(건초)',  icon:'🌿', q:64, price:70000,  qty:8,  desc:'반추위·장 건강'},
+  barley:   {key:'barley',   name:'보리 사료',     icon:'🌾', q:80, price:130000, qty:5,  desc:'보리한우·보리돈 브랜드'},
+  citrus:   {key:'citrus',   name:'감귤박 사료',   icon:'🍊', q:84, price:160000, qty:5,  desc:'제주 감귤박 · 육향·노른자'}
+};
+
+var FACILITIES = {
+  fan:        {key:'fan',        name:'선풍기·그늘막', icon:'🌀', price:300000, desc:'폭염 스트레스 70%↓'},
+  insulation: {key:'insulation', name:'단열·보온등',   icon:'🧱', price:300000, desc:'한파 스트레스 70%↓'},
+  gutter:     {key:'gutter',     name:'배수로·깔짚',   icon:'💧', price:220000, desc:'장마 청결 타격 60%↓'},
+  vaccine:    {key:'vaccine',    name:'백신·방역',     icon:'💉', price:180000, desc:'출하 등급 가점'},
+  cleaner:    {key:'cleaner',    name:'자동 청소기',   icon:'🤖', price:900000, desc:'하루 1번 자동 청소'}
+};
+
+var WEATHERS = {
+  sunny:{key:'sunny', name:'맑음', icon:'☀️', happy: 0.7, growth:1.00, clean: 0.0, feedUse:1.00},
+  heat: {key:'heat',  name:'폭염', icon:'🔥', happy:-1.5, growth:0.86, clean:-0.4, feedUse:1.05},
+  cold: {key:'cold',  name:'한파', icon:'❄️', happy:-1.1, growth:0.88, clean: 0.0, feedUse:1.25},
+  rain: {key:'rain',  name:'장마', icon:'🌧️', happy:-0.9, growth:0.92, clean:-1.8, feedUse:1.00}
+};
+
+var SPECIES = {
+  cow: {
+    key:'cow', name:'소', icon:'🐄', unit:'두', walk:0.055, size:0.115,
+    monthsPerDay:1.0, startMonth:20, shipMin:28, shipMax:30, maxMonth:34,
+    startWeight:320, shipWeight:900, overWeight:1010,
+    buyCost:3000000, unlockCost:0, capacity:8, startFunds:15000000, startCount:2,
+    staminaFeed:8,
+    prices:{'1++':21000000, '1+':16500000, '1':13000000, '2':10500000},
+    grades:[['1++',86], ['1+',76], ['1',62], ['2',0]],
+    sub:'28~30개월 출하 · 1++ 2,100만원'
+  },
+  pig: {
+    key:'pig', name:'돼지', icon:'🐖', unit:'마리', walk:0.065, size:0.085,
+    monthsPerDay:0.5, startMonth:1.5, shipMin:5.5, shipMax:6.5, maxMonth:8,
+    startWeight:25, shipWeight:112, overWeight:124,
+    buyCost:180000, unlockCost:1500000, capacity:16, startFunds:6000000, startCount:5,
+    staminaFeed:8,
+    prices:{'1+':470000, '1':400000, '2':330000, '등외':250000},
+    grades:[['1+',80], ['1',66], ['2',52], ['등외',0]],
+    sub:'5.5~6.5개월 출하 · 1+ 47만원'
+  },
+  chicken: {
+    key:'chicken', name:'닭', icon:'🐓', unit:'수', walk:0.085, size:0.055,
+    monthsPerDay:0.4, startMonth:2, shipMin:5, shipMax:7, maxMonth:9,
+    startWeight:0.8, shipWeight:2, overWeight:2.1,
+    buyCost:12000, unlockCost:500000, capacity:30, startFunds:2500000, startCount:10,
+    staminaFeed:5,
+    prices:{'1+':700, '1':560, '2':430, '3':320},
+    grades:[['1+',82], ['1',68], ['2',54], ['3',0]],
+    sub:'매일 계란 수익 · 1+ 700원/개'
+  }
+};
+
+var REGIONS = {
+  hoengseong:{
+    name:'강원 횡성', short:'횡성', stars:4, nx:12.0, ny:6.5, priceMul:1.10, capacityMul:1.15, gradeBonus:2,
+    brand:{cow:'횡성한우', pig:'횡성돈육', chicken:'횡성 유정란'},
+    cow:{v:[['9.2',92],['1++',95],['높음',78]], hint:'횡성한우 브랜드 · 산야초 발효 TMR'},
+    pig:{v:[['8.0',80],['2.9회/년',58],['5,900원',66]], hint:'횡성 돈육 브랜드 · 감자 전분 사료'},
+    chicken:{v:[['88%',72],['8.2',88],['청정',92]], hint:'횡성 유정란 · 청정 산채 사료'}
+  },
+  hongseong:{
+    name:'충남 홍성', short:'홍성', stars:3, nx:5.5, ny:9.5, priceMul:1.05, capacityMul:1.0, gradeBonus:0,
+    brand:{cow:'홍성한우', pig:'홍성돈육', chicken:'홍성 계란'},
+    cow:{v:[['8.4',84],['1++',88],['보통',60]], hint:'홍성한우 · 축협 발효사료 직거래'},
+    pig:{v:[['7.5',75],['3.1회/년',64],['5,500원',58]], hint:'홍성 양돈농협 · 특화 배합사료'},
+    chicken:{v:[['91%',80],['7.8',74],['양호',76]], hint:'홍성 계란 · 발효 곡물 사료'}
+  },
+  anseong:{
+    name:'경기 안성', short:'안성', stars:2, nx:6.5, ny:4.5, priceMul:1.0, capacityMul:0.9, gradeBonus:0,
+    brand:{cow:'안성한우', pig:'안성 도드람', chicken:'안성 계란'},
+    cow:{v:[['7.6',76],['1+',70],['낮음',42]], hint:'안성맞춤한우 · 수도권 배합사료'},
+    pig:{v:[['7.1',71],['3.4회/년',80],['5,700원',62]], hint:'안성 도드람 계열 · 수도권 직송'},
+    chicken:{v:[['94%',90],['7.4',66],['밀집',48]], hint:'안성 계란 · 대형 농장 표준 사료'}
+  },
+  jeju:{
+    name:'제주', short:'제주', stars:5, nx:5.5, ny:18.5, priceMul:1.12, capacityMul:1.0, gradeBonus:3,
+    brand:{cow:'제주흑우', pig:'제주흑돼지', chicken:'제주 노른자란'},
+    cow:{v:[['8.1',81],['1+',74],['매우 높음',90]], hint:'제주 흑우 · 감귤 착즙박 사료'},
+    pig:{v:[['7.8',78],['2.6회/년',48],['6,300원',84]], hint:'제주 흑돼지 · 감귤·비트 부산물'},
+    chicken:{v:[['86%',68],['8.6',96],['청정',95]], hint:'제주 노른자란 · 해조 혼합 사료'}
+  }
+};
+var REGION_ORDER = ['hoengseong','hongseong','anseong','jeju'];
+var COST_METRICS = {'사료비':1, '단가':1};
+
+var REVIEWS = {
+  cow: {
+    '1++':['마블링이 미쳤어요… 입에서 살살 녹습니다. 다음에 또 살게요!',
+           '고기 결이 쫀득하고 육향이 진해요. 이 집 {brand} 맞네요.',
+           '구워도 기름이 안 질겨요. 손님들이 다 어디서 났냐고 물어봅니다.'],
+    '1+':['고기 맛 좋고 잡내가 없어요. 구이용으로 딱입니다.',
+          '가격 대비 만족! {brand} 믿고 사는 이유가 있네요.',
+          '지방이 적당해서 아이들도 잘 먹었습니다.'],
+    '1':['무난하게 맛있어요. 국거리로 쓰기 좋았습니다.',
+         '조금 질긴 부위가 있었지만 가격 생각하면 괜찮아요.',
+         '매운탕용으로 샀는데 국물이 진합니다.'],
+    '2':['가격 착해서 샀어요. 부드러움은 조금 아쉽네요.',
+         '양은 넉넉한데 마블링이 거의 없어요.',
+         '급하게 산날 무난하게 먹을 만했어요.']
+  },
+  pig: {
+    '1+':['삼겹살 두께가 딱 좋고 잡내가 없어요. 재구매합니다!',
+          '지방과 살코기 비율 완벽해요. {brand} 인정합니다.',
+          '구우면 기름이 쫙 빠지고 고소해요.'],
+    '1':['무난하게 맛있는 돼지고기. 김치찌개에 최고!',
+         '된장찌개용으로 좋았어요. 가격도 착하네요.',
+         '수육했는데 부드럽고 좋았습니다.'],
+    '2':['가격이 착하고 양도 많아요. 약간은 퍽퍽했지만 괜찮아요.',
+         '찌개용으로 넉넉히 쓰기 좋아요.',
+         '기름기가 조금 많은 편이네요.'],
+    '등외':['급전이 필요했을 때라 그냥 먹을 만했어요.',
+            '국물용으로만 쓸 수 있을 정도예요.',
+            '가격이 많이 착하긴 합니다…']
+  },
+  chicken: {
+    '1+':['노른자가 탱글탱글! {env}번 방목란 최고예요.',
+          '계란 색이 진하고 흰자도 도톰해요. 재구매 각!',
+          '아이들이 맛있다고 난리예요. 노른자가 미쳤어요.'],
+    '1':['신선하고 무난하게 맛있어요. 부침개용으로 좋아요.',
+         '흰자 힘이 좋아요. 계란찜이 부풀어 오르네요.',
+         '매일 아침 반숙으로 먹는데 만족합니다.'],
+    '2':['가격 착하고 양 많아요. 노른자 색은 조금 연해요.',
+         '삶으면 껍질이 잘 벗겨져요. 무난합니다.',
+         '베이킹용으로 넉넉히 쓰기 좋았어요.'],
+    '3':['가격이 가장 저렴해서 많이 샀어요.',
+         '노른자가 좀 연하지만 요리에 쓰기엔 충분해요.',
+         '급하게 대량으로 필요할 때 좋습니다.']
+  }
+};
+
+/* ════════════════ state ════════════════ */
+var SAVE_KEY = 'dotLivestockV2';
+var S = null;
+var feedPiles = [];
+var particles = [];
+var toastTimer = null;
+var hudAcc = 0;
+var lastSave = 0;
+var terrain = null;
+
+function newState(sp, region){
+  var spc = SPECIES[sp];
+  var st = {
+    v:2, started:true, species:sp, region:region,
+    funds:spc.startFunds, day:0, gt:0, speed:1,
+    stamina:100, weather:'sunny',
+    cleanliness:82, happy:70, lastFeedQ:56, lastFeed:'base',
+    inventory:{base:6, roughage:3, barley:0, citrus:0},
+    facilities:{fan:false, insulation:false, gutter:false, vaccine:false, cleaner:false},
+    unlocked:{cow:false, pig:false, chicken:false},
+    animals:[], manure:[], eggs:0, selected:null, shipCount:0
+  };
+  st.unlocked[sp] = true;
+  for(var i=0;i<spc.startCount;i++) st.animals.push(makeAnimal(sp, i+1));
+  st.selected = st.animals[0] ? st.animals[0].id : null;
+  return st;
+}
+
+var animalSeq = 1;
+function makeAnimal(sp, n){
+  var spc = SPECIES[sp];
+  var a = {
+    id:'a'+(animalSeq++), n:n||1, sp:sp,
+    month: spc.startMonth + rnd(0,0.4),
+    weight: spc.startWeight,
+    fullness: 80,
+    x: rnd(0.15,0.85), y: rnd(0.42,0.68),
+    tx: rnd(0.15,0.85), ty: rnd(0.42,0.68),
+    dir: 1, phase: rnd(0,6), state:'idle', iT: rnd(0.2,1.4),
+    mT: rnd(8,26), eatT: 0, pile: null, pileTarget: null
+  };
+  a.weight = weightFor(a, spc);
+  return a;
+}
+
+function weightFor(a, spc){
+  spc = spc || SPECIES[a.sp];
+  if(a.month <= spc.shipMin){
+    var t = clamp((a.month - spc.startMonth) / (spc.shipMin - spc.startMonth), 0, 1);
+    return spc.startWeight + (spc.shipWeight - spc.startWeight) * t;
+  }
+  var t2 = clamp((a.month - spc.shipMax) / (spc.maxMonth - spc.shipMax), 0, 1);
+  return spc.shipWeight + (spc.overWeight - spc.shipWeight) * t2;
+}
+
+function save(){
+  try{
+    var copy = JSON.parse(JSON.stringify(S));
+    copy.animals.forEach(function(a){ a.pile = null; a.pileTarget = null; });
+    localStorage.setItem(SAVE_KEY, JSON.stringify(copy));
+  }catch(e){ /* 저장 실패는 무시 */ }
+  lastSave = Date.now();
+}
+
+function load(){
+  try{
+    var raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return null;
+    var o = JSON.parse(raw);
+    if(!o || o.v !== 2 || !o.started || !o.animals) return null;
+    if(!SPECIES[o.species] || !REGIONS[o.region]) return null;
+    o.animals.forEach(function(a){
+      a.pile = null; a.pileTarget = null;
+      if(!a.state || a.state === 'eat') a.state = 'idle';
+      a.iT = rnd(0.2, 1);
+      var num = parseInt(String(a.id).replace(/[^0-9]/g,''), 10);
+      if(num >= animalSeq) animalSeq = num + 1;
+    });
+    if(!animalSeq) animalSeq = 1;
+    return o;
+  }catch(e){ return null; }
+}
+
+/* ════════════════ start screen ════════════════ */
+var MAP_ROWS = [
+  '...#########......',
+  '..###########.....',
+  '.#############....',
+  '.##############...',
+  '..##############..',
+  '..###############.',
+  '...##############.',
+  '...#############..',
+  '...#############..',
+  '....############..',
+  '....###########...',
+  '.....##########...',
+  '.....#########....',
+  '......########....',
+  '......#######.....',
+  '.......######.....',
+  '........#####.....',
+  '..................',
+  '...#####..........',
+  '....###...........'
+];
+var MAP_COLS = 18, MAP_ROWS_N = 20;
+var uiSpecies = 'cow';
+var uiRegion = 'hoengseong';
+
+function buildMap(){
+  var svg = $('mapSvg');
+  var ns = 'http://www.w3.org/2000/svg';
+  while(svg.firstChild) svg.removeChild(svg.firstChild);
+  var CELL = 10;
+  for(var r=0;r<MAP_ROWS.length;r++){
+    var row = MAP_ROWS[r];
+    for(var c=0;c<row.length;c++){
+      if(row.charAt(c) !== '#') continue;
+      var rect = document.createElementNS(ns,'rect');
+      rect.setAttribute('x', c*CELL+1);
+      rect.setAttribute('y', r*CELL+1);
+      rect.setAttribute('width', CELL-2);
+      rect.setAttribute('height', CELL-2);
+      rect.setAttribute('class', ((r+c)%2) ? 'land-a' : 'land-b');
+      svg.appendChild(rect);
+    }
+  }
+  var box = $('mapNodes');
+  while(box.firstChild) box.removeChild(box.firstChild);
+  REGION_ORDER.forEach(function(id){
+    var reg = REGIONS[id];
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'node';
+    b.setAttribute('data-region', id);
+    b.style.left = (reg.nx / MAP_COLS * 100) + '%';
+    b.style.top  = (reg.ny / MAP_ROWS_N * 100) + '%';
+    b.innerHTML = '<span class="node-pin"></span><span class="node-label">' + reg.short + '</span><span class="node-rec">추천</span>';
+    b.addEventListener('click', function(){
+      uiRegion = id;
+      renderStart();
+    });
+    box.appendChild(b);
+  });
+}
+
+function renderStart(){
+  var sp = SPECIES[uiSpecies];
+  var reg = REGIONS[uiRegion];
+
+  Array.prototype.forEach.call(document.querySelectorAll('#speciesTabs .tab'), function(t){
+    var on = t.getAttribute('data-sp') === uiSpecies;
+    t.classList.toggle('active', on);
+  });
+
+  var recMap = {
+    cow:'🐄 <b>소</b> 추천 지역은 <b>횡성·홍성</b> — 한우 1++ 승부처! 마블링·등급이 돈이 됩니다.',
+    pig:'🐖 <b>돼지</b> 추천 지역은 <b>안성·홍성</b> — 빠른 회전이 승부처! 회전율·단가를 보세요.',
+    chicken:'🐓 <b>닭</b> 추천 지역은 <b>횡성·제주</b> — 청정 계란 승부처! 노른자·사육환경을 보세요.'
+  };
+  $('recLine').innerHTML = recMap[uiSpecies];
+
+  Array.prototype.forEach.call(document.querySelectorAll('#mapNodes .node'), function(btn){
+    var id = btn.getAttribute('data-region');
+    btn.classList.toggle('selected', id === uiRegion);
+    btn.classList.toggle('rec', (uiSpecies==='cow' && (id==='hoengseong'||id==='hongseong')) ||
+                               (uiSpecies==='pig' && (id==='anseong'||id==='hongseong')) ||
+                               (uiSpecies==='chicken' && (id==='hoengseong'||id==='jeju')));
+  });
+
+  $('regionName').textContent = reg.name;
+  var stars = '';
+  for(var i=1;i<=5;i++) stars += '<span class="' + (i<=reg.stars ? 'star-on' : 'star-off') + '">' + (i<=reg.stars ? '★' : '☆') + '</span>';
+  $('regionStars').innerHTML = stars;
+
+  var names = {cow:['마블링','등급','사료비'], pig:['지방균형','회전율','단가'], chicken:['산란율','노른자','사육환경']};
+  var vals = reg[uiSpecies].v;
+  var html = '';
+  for(var k=0;k<3;k++){
+    var mName = names[uiSpecies][k];
+    var cost = COST_METRICS[mName] ? ' cost' : '';
+    html += '<div class="metric">' +
+              '<span class="metric-name">' + mName + '</span>' +
+              '<span class="metric-val">' + vals[k][0] + '</span>' +
+              '<div class="metric-bar"><div class="metric-fill' + cost + '" style="width:' + vals[k][1] + '%"></div></div>' +
+            '</div>';
+  }
+  $('metricRow').innerHTML = html;
+  $('hintRow').innerHTML = '<span class="dot">✦</span> ' + reg[uiSpecies].hint;
+}
+
+Array.prototype.forEach.call(document.querySelectorAll('#speciesTabs .tab'), function(t){
+  t.addEventListener('click', function(){
+    uiSpecies = t.getAttribute('data-sp');
+    renderStart();
+  });
+});
+
+$('btnStart').addEventListener('click', function(){
+  startGame(uiSpecies, uiRegion);
+});
+
+/* ════════════════ game start / screens ════════════════ */
+function startGame(sp, region){
+  S = newState(sp, region);
+  feedPiles = [];
+  particles = [];
+  animalSeq = S.animals.length + 10;
+  $('startScreen').classList.add('off');
+  $('ranchScreen').classList.remove('off');
+  $('ranchName').textContent = SPECIES[sp].icon + ' ' + SPECIES[sp].name + ' · ' + REGIONS[region].name;
+  resizeField();
+  save();
+  updateHud(true);
+  toast('목장 시작! 동물을 눌러 상태를 확인하세요');
+}
+
+function resumeGame(){
+  $('startScreen').classList.add('off');
+  $('ranchScreen').classList.remove('off');
+  var sp = SPECIES[S.species];
+  $('ranchName').textContent = sp.icon + ' ' + sp.name + ' · ' + REGIONS[S.region].name;
+  resizeField();
+  updateHud(true);
+}
+
+/* ════════════════ weather / balance ════════════════ */
+function weatherHappyPenalty(){
+  var w = WEATHERS[S.weather];
+  var pen = w.happy;
+  if(pen < 0){
+    if(S.weather==='heat' && S.facilities.fan) pen *= 0.3;
+    if(S.weather==='cold' && S.facilities.insulation) pen *= 0.3;
+    if(S.weather==='rain' && S.facilities.gutter) pen *= 0.4;
+  }
+  return pen;
+}
+function happyTarget(){
+  var n = S.animals.length;
+  var avgFull = 70;
+  if(n){ var sum=0; S.animals.forEach(function(a){ sum += a.fullness; }); avgFull = sum/n; }
+  var t = 56 + (S.cleanliness-60)*0.35 + (avgFull-50)*0.25;
+  t -= Math.max(0, S.manure.length-3)*4;
+  if(S.facilities.vaccine) t += 4;
+  if(S.facilities.cleaner) t += 3;
+  return clamp(t, 8, 100);
+}
+function capacity(){
+  var spc = SPECIES[S.species];
+  return Math.max(4, Math.round(spc.capacity * REGIONS[S.region].capacityMul));
+}
+
+function tickDay(){
+  S.day += 1;
+
+  if(Math.random() < 0.42){
+    var roll = Math.random()*100;
+    S.weather = roll<45 ? 'sunny' : (roll<64 ? 'heat' : (roll<80 ? 'cold' : 'rain'));
+  }
+
+  var w = WEATHERS[S.weather];
+  var growthMul = w.growth * (0.8 + 0.4*(S.happy/100));
+
+  S.animals.forEach(function(a){
+    var spc = SPECIES[a.sp];
+    a.month = Math.min(spc.maxMonth, a.month + spc.monthsPerDay * growthMul * (a.fullness>35 ? 1 : 0.5));
+    a.weight = weightFor(a, spc);
+    a.fullness = clamp(a.fullness - 20*w.feedUse, 0, 100);
+  });
+
+  S.happy = clamp(S.happy + (happyTarget()-S.happy)*0.45 + weatherHappyPenalty(), 0, 100);
+
+  var dc = w.clean - S.manure.length*0.9;
+  if(S.facilities.cleaner){ S.manure = []; dc += 3; }
+  S.cleanliness = clamp(S.cleanliness + dc, 0, 100);
+
+  var hens = 0;
+  S.animals.forEach(function(a){
+    if(a.sp==='chicken' && a.month >= SPECIES.chicken.shipMin) hens++;
+  });
+  if(hens) S.eggs += hens * (0.7 + 0.5*(S.happy/100));
+
+  S.stamina = clamp(S.stamina + 4, 0, 100);
+  S.lastFeedQ = Math.max(45, S.lastFeedQ - 3);
+  save();
+}
+
+/* ════════════════ animals sim ════════════════ */
+function nearestPile(a){
+  var best = null, bd = 1e9;
+  for(var i=0;i<feedPiles.length;i++){
+    var p = feedPiles[i];
+    if(p.amount <= 0) continue;
+    var d = Math.hypot(p.x-a.x, p.y-a.y);
+    if(d < bd){ bd = d; best = p; }
+  }
+  return best;
+}
+
+function pickWander(a){
+  a.tx = rnd(0.06, 0.94);
+  a.ty = rnd(0.36, 0.74);
+  a.state = 'walk';
+  a.pileTarget = null;
+}
+
+function dropManure(a){
+  if(S.manure.length >= 12) return;
+  S.manure.push({x: clamp(a.x + rnd(-0.03,0.03), 0.05, 0.95), y: clamp(a.y + rnd(-0.02,0.03), 0.34, 0.8)});
+  S.cleanliness = clamp(S.cleanliness - 1.6, 0, 100);
+}
+
+function updateAnimals(dt){
+  S.animals.forEach(function(a){
+    var spc = SPECIES[a.sp];
+
+    if(!S.facilities.cleaner){
+      a.mT -= dt;
+      if(a.mT <= 0){ a.mT = rnd(15, 34); dropManure(a); }
+    }
+
+    if(a.state === 'eat'){
+      a.eatT -= dt;
+      a.fullness = clamp(a.fullness + dt*9, 0, 100);
+      if(Math.random() < dt*1.6) particles.push({x:a.x, y:a.y-0.05, vy:-0.03, life:1.2, text: pick(['💕','✨','💗'])});
+      if(a.pile){
+        a.pile.amount -= dt*0.42;
+        if(a.pile.amount <= 0){ a.pile = null; }
+      }
+      if(!a.pile && a.eatT > 0){ a.eatT = 0; }
+      if(a.eatT <= 0 || !a.pile){
+        a.state = 'idle';
+        a.iT = rnd(0.4, 1.6);
+      }
+      return;
+    }
+
+    if(a.state === 'idle'){
+      a.iT -= dt;
+      if(a.iT <= 0){
+        var p = nearestPile(a);
+        if(p && a.fullness < 92){
+          a.state = 'walk'; a.tx = p.x; a.ty = p.y; a.pileTarget = p;
+        }else{
+          pickWander(a);
+        }
+      }
+      return;
+    }
+
+    /* walk */
+    var dx = a.tx - a.x, dy = a.ty - a.y;
+    var d = Math.hypot(dx, dy);
+    var speed = spc.walk * (a.fullness < 25 ? 0.6 : 1) * (S.speed===2 ? 1.25 : 1);
+    if(d < 0.015){
+      if(a.pileTarget && a.pileTarget.amount > 0){
+        a.pile = a.pileTarget; a.eatT = rnd(3.2, 5.5); a.state = 'eat'; a.pileTarget = null;
+      }else{
+        a.state = 'idle'; a.iT = rnd(0.5, 1.8);
+      }
+      return;
+    }
+    var step = Math.min(speed*dt, d);
+    a.x += dx/d*step;
+    a.y += dy/d*step;
+    if(Math.abs(dx) > 0.002) a.dir = dx < 0 ? 1 : -1;
+    a.phase += dt*9;
+  });
+
+  feedPiles = feedPiles.filter(function(p){ return p.amount > 0; });
+
+  for(var i=particles.length-1;i>=0;i--){
+    var pt = particles[i];
+    pt.life -= dt;
+    pt.y += pt.vy*dt;
+    if(pt.life <= 0) particles.splice(i,1);
+  }
+}
+
+/* ════════════════ grading ════════════════ */
+function qualityScore(a, jitter){
+  var spc = SPECIES[a.sp];
+  var w = a.weight / spc.shipWeight;
+  var wScore = 100 - Math.abs(1-w)*130;
+  if(a.month > spc.shipMax) wScore -= (a.month - spc.shipMax)*4;
+  wScore = clamp(wScore, 0, 100);
+
+  var density = Math.max(0, S.animals.length - capacity());
+  var vac = S.facilities.vaccine ? 100 : 58;
+  var score = wScore*0.32 + S.happy*0.20 + S.cleanliness*0.20 + (S.lastFeedQ||56)*0.18 + vac*0.10;
+  score -= density*2.5;
+  if(a.month < spc.shipMin) score -= 12;
+  score += (REGIONS[S.region].gradeBonus || 0);
+  if(jitter) score += rnd(-3, 3);
+  return clamp(score, 0, 100);
+}
+function gradeOf(sp, score){
+  var g = SPECIES[sp].grades;
+  for(var i=0;i<g.length;i++){ if(score >= g[i][1]) return g[i][0]; }
+  return g[g.length-1][0];
+}
+function eggEnvNumber(){
+  if(S.cleanliness >= 78 && S.animals.length <= capacity()*0.7) return 1;
+  if(S.cleanliness >= 60) return 2;
+  if(S.cleanliness >= 40) return 3;
+  return 4;
+}
+function eggScore(jitter){
+  var env = eggEnvNumber();
+  var density = Math.max(0, S.animals.length - capacity());
+  var vac = S.facilities.vaccine ? 100 : 55;
+  var score = S.happy*0.32 + S.cleanliness*0.30 + (S.lastFeedQ||56)*0.24 + vac*0.14;
+  score -= (env-1)*6 + density*2;
+  if(jitter) score += rnd(-3, 3);
+  return clamp(score, 0, 100);
+}
+
+/* ════════════════ actions ════════════════ */
+function doFeed(key){
+  key = key || S.lastFeed;
+  if(!FEEDS[key]) key = 'base';
+  if((S.inventory[key]||0) <= 0){ toast('재고가 없어요 — 상점에서 사료를 사세요'); openShop(); return; }
+  if(S.stamina < SPECIES[S.species].staminaFeed){ toast('⚡ 스태미나가 부족해요 — 잠깐 쉬어요'); return; }
+  var need = Math.max(1, S.animals.length);
+  var use = Math.min(need, S.inventory[key]);
+  S.inventory[key] -= use;
+  S.stamina -= SPECIES[S.species].staminaFeed;
+  S.lastFeed = key;
+  S.lastFeedQ = FEEDS[key].q;
+  S.happy = clamp(S.happy + 5, 0, 100);
+  S.animals.forEach(function(a){ a.fullness = clamp(a.fullness + 55, 0, 100); });
+
+  feedPiles = [];
+  var n = 3;
+  for(var i=0;i<n;i++){
+    feedPiles.push({x: rnd(0.15,0.85), y: rnd(0.42,0.72), amount: 4.5});
+  }
+  S.animals.forEach(function(a){
+    var p = nearestPile(a);
+    if(p){ a.state='walk'; a.tx=p.x; a.ty=p.y; a.pileTarget=p; }
+  });
+  closeSheet();
+  toast('🌾 ' + FEEDS[key].name + ' ' + use + '포 급여!');
+  save();
+}
+
+function doClean(){
+  if(S.stamina < 6){ toast('⚡ 스태미나가 부족해요'); return; }
+  var n = S.manure.length;
+  if(n === 0){ toast('깔짚이 이미 깨끗해요'); return; }
+  S.stamina -= 6;
+  S.manure = [];
+  S.cleanliness = clamp(S.cleanliness + 6 + n*3, 0, 100);
+  toast('🧹 배설물 ' + n + '개 청소 완료!');
+  save();
+}
+
+function cleanOne(idx){
+  if(S.stamina < 2){ toast('⚡ 스태미나가 부족해요'); return; }
+  var m = S.manure[idx];
+  if(!m) return;
+  S.stamina -= 2;
+  S.manure.splice(idx,1);
+  S.cleanliness = clamp(S.cleanliness + 2.5, 0, 100);
+  particles.push({x:m.x, y:m.y-0.02, vy:-0.04, life:0.9, text:'✨'});
+}
+
+function selectAnimal(id){ S.selected = id; updateHud(true); }
+
+function findAnimal(id){
+  for(var i=0;i<S.animals.length;i++){ if(S.animals[i].id === id) return S.animals[i]; }
+  return null;
+}
+
+/* ════════════════ shipping ════════════════ */
+function shipAnimal(id){
+  var a = findAnimal(id);
+  if(!a) return;
+  var spc = SPECIES[a.sp];
+  var score = qualityScore(a, true);
+  var g = gradeOf(a.sp, score);
+  var price = Math.round(spc.prices[g] * REGIONS[S.region].priceMul);
+  S.funds += price;
+  S.animals = S.animals.filter(function(x){ return x.id !== id; });
+  S.shipCount += 1;
+  if(S.selected === id) S.selected = S.animals[0] ? S.animals[0].id : null;
+
+  var brand = REGIONS[S.region].brand[a.sp] || '';
+  var review = pick(REVIEWS[a.sp][g] || ['맛있게 먹었습니다.']).replace('{brand}', brand).replace('{env}', String(eggEnvNumber()));
+  closeSheet();
+  showShipModal(spc.icon + ' ' + a.n + '번 ' + spc.name, g, price, review, '');
+  save();
+}
+
+function shipEggs(){
+  var qty = Math.floor(S.eggs);
+  if(qty < 1){ toast('출하할 계란이 없어요'); return; }
+  var score = eggScore(true);
+  var g = gradeOf('chicken', score);
+  var env = eggEnvNumber();
+  var unit = Math.round(SPECIES.chicken.prices[g] * REGIONS[S.region].priceMul);
+  var price = unit * qty;
+  S.funds += price;
+  S.eggs -= qty;
+  S.shipCount += 1;
+
+  var review = pick(REVIEWS.chicken[g] || ['계란 잘 먹었습니다.']).replace('{brand}', REGIONS[S.region].brand.chicken).replace('{env}', String(env));
+  closeSheet();
+  showShipModal('🥚 계란 ' + qty + '개 출하', g, price, review, '사육환경 ' + env + '번 · 개당 ' + won(unit));
+  save();
+}
+
+function showShipModal(title, grade, price, review, note){
+  var html =
+    '<div class="grade-badge">' + grade + '</div>' +
+    '<div class="modal-title">' + title + '</div>' +
+    (note ? '<div class="modal-title" style="color:var(--muted);font-size:10px;margin-bottom:4px">' + note + '</div>' : '') +
+    '<div class="modal-money">+' + won(price) + '</div>' +
+    '<div class="review">💬 “' + review + '”</div>' +
+    '<div class="review-by">— 소비자 한 줄 리뷰</div>' +
+    '<button class="ok" id="modalOk">확인</button>';
+  $('modalCard').innerHTML = html;
+  $('modal').classList.remove('off');
+  $('modalOk').addEventListener('click', function(){
+    $('modal').classList.add('off');
+    updateHud(true);
+    save();
+  });
+}
+
+/* ════════════════ sheets ════════════════ */
+function openSheet(title, html){
+  $('sheetTitle').textContent = title;
+  $('sheetBody').innerHTML = html;
+  $('sheet').classList.remove('off');
+}
+function closeSheet(){ $('sheet').classList.add('off'); }
+
+$('sheetClose').addEventListener('click', closeSheet);
+$('sheetBg').addEventListener('click', closeSheet);
+
+function openShop(){
+  var h = '<h3 class="sec">🐾 입식 — 새 동물 사기</h3>';
+  ['cow','pig','chicken'].forEach(function(k){
+    var spc = SPECIES[k];
+    var unlocked = !!S.unlocked[k];
+    var priceLabel = unlocked ? won(spc.buyCost) : ('해금 ' + won(spc.unlockCost));
+    var can = S.funds >= (unlocked ? spc.buyCost : spc.unlockCost);
+    h += '<div class="card' + (unlocked ? '' : ' locked') + '">' +
+           '<div class="card-ico">' + spc.icon + '</div>' +
+           '<div class="card-main"><b>' + spc.name + (unlocked ? ' <span style="color:var(--green);font-size:9px">사육중</span>' : ' 🔒') + '</b>' +
+             '<small>' + spc.sub + '</small></div>' +
+           '<button class="buy' + (can ? '' : ' off') + '" data-buy-animal="' + k + '">' + priceLabel + '</button>' +
+         '</div>';
+  });
+
+  h += '<h3 class="sec">🌾 사료 — 좋은 사료일수록 등급↑</h3>';
+  Object.keys(FEEDS).forEach(function(k){
+    var f = FEEDS[k];
+    var can = S.funds >= f.price;
+    h += '<div class="card">' +
+           '<div class="card-ico">' + f.icon + '</div>' +
+           '<div class="card-main"><b>' + f.name + '</b><small>' + f.desc + ' · 품질 ' + f.q + ' · 보유 ' + (S.inventory[k]||0) + '포</small></div>' +
+           '<button class="buy' + (can ? '' : ' off') + '" data-buy-feed="' + k + '">' + won(f.price) + '<br><small>' + f.qty + '포</small></button>' +
+         '</div>';
+  });
+
+  h += '<h3 class="sec">🛡️ 시설·방역 — 날씨와 질병 대비</h3>';
+  Object.keys(FACILITIES).forEach(function(k){
+    var f = FACILITIES[k];
+    var owned = !!S.facilities[k];
+    var can = S.funds >= f.price;
+    h += '<div class="card">' +
+           '<div class="card-ico">' + f.icon + '</div>' +
+           '<div class="card-main"><b>' + f.name + '</b><small>' + f.desc + '</small></div>' +
+           '<button class="buy' + (owned ? ' off' : (can ? '' : ' off')) + '" data-buy-fac="' + k + '">' + (owned ? '보유' : won(f.price)) + '</button>' +
+         '</div>';
+  });
+
+  h += '<button class="ghost" id="btnReset">🔄 목장 처음부터 (초기화)</button>';
+  openSheet('🛒 상점', h);
+}
+
+function openFeedSheet(){
+  var spc = SPECIES[S.species];
+  var h = '<h3 class="sec">🌾 줄 사료 고르기 — 1두당 1포</h3>';
+  var any = false;
+  Object.keys(FEEDS).forEach(function(k){
+    var f = FEEDS[k];
+    var stock = S.inventory[k] || 0;
+    if(stock > 0) any = true;
+    var can = stock > 0 && S.stamina >= spc.staminaFeed;
+    h += '<div class="card">' +
+           '<div class="card-ico">' + f.icon + '</div>' +
+           '<div class="card-main"><b>' + f.name + ' <span style="color:var(--muted);font-size:9px">품질 ' + f.q + '</span></b>' +
+             '<small>보유 ' + stock + '포 · ' + f.desc + '</small></div>' +
+           '<button class="buy' + (can ? '' : ' off') + '" data-feed="' + k + '">' + (stock>0 ? '주기' : '없음') + '</button>' +
+         '</div>';
+  });
+  if(!any) h += '<div class="empty">먹일 사료가 없어요.<br>상점에서 사료를 먼저 사 주세요!</div>';
+  h += '<button class="ghost" data-shop="1">🛒 상점에서 사료 사기</button>';
+  openSheet('🌾 먹이 주기', h);
+}
+
+function openShipSheet(){
+  var h = '';
+  var qty = Math.floor(S.eggs);
+  var list = S.animals.filter(function(a){ return a.sp !== 'chicken'; });
+
+  if(list.length){
+    h += '<h3 class="sec">📦 동물 출하 — 고르기</h3>';
+    list.forEach(function(a){
+      var aspc = SPECIES[a.sp];
+      var sc = qualityScore(a, false);
+      var g = gradeOf(a.sp, sc);
+      var inWin = a.month >= aspc.shipMin && a.month <= aspc.shipMax;
+      var price = Math.round(aspc.prices[g] * REGIONS[S.region].priceMul);
+      h += '<div class="shiprow">' +
+              '<div class="card-ico">' + aspc.icon + '</div>' +
+              '<div class="card-main"><b>' + a.n + '번 ' + aspc.name + '</b>' +
+                '<small>' + a.month.toFixed(1) + '개월 · ' + Math.round(a.weight) + 'kg · ' + won(price) + (inWin ? '' : ' · 적정기 아님') + '</small></div>' +
+              '<span class="g" style="' + (inWin ? '' : 'background:var(--gold)') + '">' + g + '</span>' +
+              '<button class="buy" data-ship-animal="' + a.id + '">출하</button>' +
+            '</div>';
+    });
+    h += '<div class="empty">체중이 적정 구간에 들어오고 청결·사료·방역이 좋을수록 등급이 올라갑니다.</div>';
+  }
+
+  if(qty > 0){
+    var env2 = eggEnvNumber();
+    var eg = gradeOf('chicken', eggScore(false));
+    var eunit = Math.round(SPECIES.chicken.prices[eg] * REGIONS[S.region].priceMul);
+    h += '<h3 class="sec">🥚 계란 출하 — 난각번호 ' + env2 + '번</h3>' +
+          '<div class="card"><div class="card-ico">🥚</div>' +
+            '<div class="card-main"><b>' + qty + '개 · ' + eg + '등급</b>' +
+              '<small>개당 ' + won(eunit) + ' · 합계 ' + won(eunit*qty) + ' · 사육환경 ' + env2 + '번</small></div>' +
+            '<button class="buy" data-ship-eggs="1">출하</button>' +
+          '</div>';
+  }
+
+  if(!list.length && qty <= 0){
+    h += '<div class="empty">출하할 것이 없어요.<br>상점에서 새 동물을 입식하거나 계란을 모아 보세요!</div>';
+  }
+  h += '<button class="ghost" data-shop="1">🛒 상점 가기</button>';
+  openSheet('📦 출하', h);
+}
+
+function buyAnimal(k){
+  var spc = SPECIES[k];
+  if(!S.unlocked[k]){
+    if(S.funds < spc.unlockCost){ toast('자금이 부족해요 — 해금 ' + won(spc.unlockCost)); return; }
+    S.funds -= spc.unlockCost;
+    S.unlocked[k] = true;
+    toast('🔓 ' + spc.name + ' 목장 해금! 이제 입식할 수 있어요');
+    openShop();
+    updateHud(true);
+    save();
+    return;
+  }
+  if(S.funds < spc.buyCost){ toast('자금이 부족해요'); return; }
+  if(S.animals.length >= capacity() + 8){ toast('축사가 꽉 찼어요 — 먼저 출하하세요'); return; }
+  S.funds -= spc.buyCost;
+  var n = 1;
+  S.animals.forEach(function(a){ if(a.sp === k) n++; });
+  S.animals.push(makeAnimal(k, n));
+  if(!S.selected) S.selected = S.animals[0].id;
+  toast(spc.icon + ' ' + spc.name + ' ' + n + '번 입식 완료!');
+  openShop();
+  updateHud(true);
+  save();
+}
+
+function buyFeed(k){
+  var f = FEEDS[k];
+  if(S.funds < f.price){ toast('자금이 부족해요'); return; }
+  S.funds -= f.price;
+  S.inventory[k] = (S.inventory[k] || 0) + f.qty;
+  toast(f.icon + ' ' + f.name + ' ' + f.qty + '포 구매!');
+  openShop();
+  updateHud(true);
+  save();
+}
+
+function buyFacility(k){
+  var f = FACILITIES[k];
+  if(S.facilities[k]) return;
+  if(S.funds < f.price){ toast('자금이 부족해요'); return; }
+  S.funds -= f.price;
+  S.facilities[k] = true;
+  toast(f.icon + ' ' + f.name + ' 설치 완료!');
+  openShop();
+  updateHud(true);
+  save();
+}
+
+/* sheet delegation */
+$('sheetBody').addEventListener('click', function(e){
+  var t = e.target;
+  if(t && t.closest) t = t.closest('button');
+  if(!t) return;
+  var ba = t.getAttribute('data-buy-animal');
+  var bf = t.getAttribute('data-buy-feed');
+  var bfac = t.getAttribute('data-buy-fac');
+  var fd = t.getAttribute('data-feed');
+  var sa = t.getAttribute('data-ship-animal');
+  var se = t.getAttribute('data-ship-eggs');
+  var shop = t.getAttribute('data-shop');
+  var res = t.getAttribute('id');
+  if(ba) buyAnimal(ba);
+  else if(bf) buyFeed(bf);
+  else if(bfac) buyFacility(bfac);
+  else if(fd) doFeed(fd);
+  else if(sa) shipAnimal(sa);
+  else if(se) shipEggs();
+  else if(shop) openShop();
+  else if(res === 'btnReset') resetConfirm(t);
+});
+
+function resetConfirm(btn){
+  if(btn.getAttribute('data-armed') === '1'){
+    localStorage.removeItem(SAVE_KEY);
+    S = null;
+    closeSheet();
+    $('ranchScreen').classList.add('off');
+    $('startScreen').classList.remove('off');
+    renderStart();
+    toast('목장을 초기화했어요');
+    return;
+  }
+  btn.setAttribute('data-armed','1');
+  btn.textContent = '⚠️ 한 번 더 누르면 처음부터 시작합니다';
+}
+
+/* action bar */
+document.querySelector('.actions').addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-act]') : null;
+  if(!b) return;
+  var act = b.getAttribute('data-act');
+  if(act === 'shop') openShop();
+  else if(act === 'feed') openFeedSheet();
+  else if(act === 'clean') doClean();
+  else if(act === 'ship') openShipSheet();
+});
+
+$('speedBtn').addEventListener('click', function(){
+  S.speed = S.speed === 1 ? 2 : (S.speed === 2 ? 0 : 1);
+  updateHud(true);
+  save();
+});
+
+/* ════════════════ HUD ════════════════ */
+function updateHud(force){
+  if(!S) return;
+  $('hudFunds').textContent = fmtMoney(S.funds);
+  $('hudDays').textContent = 'D+' + Math.floor(S.day);
+  var w = WEATHERS[S.weather];
+  $('hudWIcon').textContent = w.icon;
+  $('hudWeather').textContent = w.name;
+  $('hudClean').textContent = Math.round(S.cleanliness);
+  $('stamFill').style.width = Math.round(S.stamina) + '%';
+  $('stamTxt').textContent = Math.round(S.stamina);
+  $('speedBtn').textContent = S.speed === 0 ? '⏸ 정지' : (S.speed === 2 ? '⏩ 2x' : '▶ 1x');
+
+  var a = S.selected ? findAnimal(S.selected) : null;
+  if(!a && S.animals.length) a = S.animals[0];
+  if(a){
+    var spc = SPECIES[a.sp];
+    $('selName').textContent = spc.icon + ' ' + a.n + '번 ' + spc.name;
+    $('selMeta').textContent = a.month.toFixed(1) + '개월 · ' + Math.round(a.weight) + 'kg';
+    $('selHint').textContent = '출하 적정 ' + spc.shipMin + '~' + spc.shipMax + '개월';
+    var total = spc.maxMonth - spc.startMonth;
+    var zs = (spc.shipMin - spc.startMonth) / total * 100;
+    var ze = (spc.shipMax - spc.startMonth) / total * 100;
+    $('gaugeZone').style.left = zs + '%';
+    $('gaugeZone').style.width = (ze - zs) + '%';
+    $('shipNeedle').style.left = clamp((a.month - spc.startMonth) / total * 100, 0, 100) + '%';
+    var g = gradeOf(a.sp, qualityScore(a, false));
+    var inWin = a.month >= spc.shipMin && a.month <= spc.shipMax;
+    var chip = $('selGrade');
+    chip.textContent = '예상 ' + g;
+    chip.className = 'grade-chip' + (inWin ? '' : (a.month < spc.shipMin ? ' warn' : ' bad'));
+  }else{
+    $('selName').textContent = '동물 없음';
+    $('selMeta').textContent = '상점에서 입식하세요';
+    $('selHint').textContent = '';
+    $('shipNeedle').style.left = '0%';
+    $('selGrade').textContent = '';
+  }
+}
+
+function toast(msg){
+  var t = $('toast');
+  t.textContent = msg;
+  t.classList.remove('off');
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.add('off'); }, 2200);
+}
+
+/* ════════════════ field render ════════════════ */
+var cv = $('field');
+var ctx = cv.getContext('2d');
+var FW = 0, FH = 0, DPR = 1;
+
+function resizeField(){
+  var box = $('fieldwrap');
+  var r = box.getBoundingClientRect();
+  if(r.width < 10 || r.height < 10){ setTimeout(resizeField, 80); return; }
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  FW = Math.round(r.width);
+  FH = Math.round(r.height);
+  cv.width = Math.round(FW*DPR);
+  cv.height = Math.round(FH*DPR);
+  cv.style.width = FW + 'px';
+  cv.style.height = FH + 'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  buildTerrain();
+}
+
+function px(g, x, y, w, h, color){
+  g.fillStyle = color;
+  g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+function buildTerrain(){
+  if(!FW || !FH) return;
+  terrain = document.createElement('canvas');
+  terrain.width = Math.round(FW*DPR);
+  terrain.height = Math.round(FH*DPR);
+  var g = terrain.getContext('2d');
+  g.setTransform(DPR,0,0,DPR,0,0);
+  g.imageSmoothingEnabled = false;
+
+  /* 목초지 — 6px 도트 블록 */
+  var B = 6;
+  var greens = ['#4f8f3a','#57993f','#47852f','#5c9e44'];
+  for(var y=0;y<FH;y+=B){
+    for(var x=0;x<FW;x+=B){
+      var hsh = (x*13 + y*7) % 100;
+      var c = greens[hsh % greens.length];
+      if(hsh % 17 === 0) c = '#3f7a2c';
+      px(g, x, y, B, B, c);
+    }
+  }
+  /* 풀포기 */
+  for(var i=0;i<Math.round(FW*FH/2600);i++){
+    var gx = Math.round(Math.random()*FW), gy = Math.round(rnd(FH*0.28, FH*0.94));
+    px(g, gx, gy, 2, 2, '#6fae4c');
+    px(g, gx-1, gy+2, 1, 1, '#3d7529');
+    px(g, gx+2, gy+2, 1, 1, '#3d7529');
+  }
+  /* 꽃 몇 개 */
+  for(var f=0;f<Math.round(FW/34);f++){
+    var fx = Math.round(rnd(8, FW-8)), fy = Math.round(rnd(FH*0.36, FH*0.9));
+    var fc = pick(['#f6c945','#f7efcd','#e88ea0']);
+    px(g, fx, fy, 2, 2, fc);
+    px(g, fx-2, fy+2, 2, 2, '#3d7529');
+  }
+
+  /* 흙길 */
+  for(var t=0;t<FW;t+=6){
+    px(g, t, Math.round(FH*0.80), 6, 4, '#8a7047');
+    if(Math.random() < 0.5) px(g, t, Math.round(FH*0.80)+4, 3, 2, '#79603c');
+  }
+
+  /* 헛간 (좌상단) */
+  var bx = 6, by = 6, bw = Math.min(118, FW*0.34), bh = Math.min(62, FH*0.2);
+  px(g, bx-2, by+bh-4, bw+4, 6, '#2a1a0d');
+  px(g, bx, by+10, bw, bh-10, '#a63c2e');
+  for(var s=0;s<bh-10;s+=6){ px(g, bx, by+10+s, bw, 2, '#8f2f24'); }
+  /* 지붕 */
+  for(var r2=0;r2<12;r2++){
+    px(g, bx-4+r2*1.5, by+9-r2, bw+8-r2*3, 2, r2%3===0 ? '#6f2018' : '#7f2b1f');
+  }
+  /* 문 */
+  px(g, bx+bw/2-9, by+bh-24, 18, 22, '#3d2513');
+  px(g, bx+bw/2-9, by+bh-24, 18, 2, '#2a1a0d');
+  px(g, bx+bw/2+5, by+bh-14, 2, 2, '#f6c945');
+  /* 창 */
+  px(g, bx+10, by+bh-26, 12, 10, '#f7efcd');
+  px(g, bx+15, by+bh-26, 2, 10, '#3d2513');
+  px(g, bx+10, by+bh-22, 12, 2, '#3d2513');
+  /* 건초더미 */
+  px(g, FW-42, FH*0.30, 22, 12, '#d8b45a');
+  px(g, FW-42, FH*0.30+6, 22, 2, '#b8933f');
+  px(g, FW-38, FH*0.30-3, 14, 4, '#e6c76b');
+
+  /* 여물통 */
+  var tx = FW*0.5-24, ty = FH*0.86;
+  px(g, tx, ty, 48, 8, '#8a5a2b');
+  px(g, tx, ty, 48, 2, '#a8713a');
+  px(g, tx+3, ty+2, 42, 3, '#5e3c1c');
+
+  /* 물통 */
+  px(g, 14, FH*0.62, 16, 10, '#7d8a92');
+  px(g, 16, FH*0.62+2, 12, 4, '#a8d7e8');
+
+  /* 울타리 — 위/아래/좌/우 */
+  function fenceH(y){
+    px(g, 0, y, FW, 3, '#6b4a26');
+    for(var x2=0;x2<FW;x2+=22){
+      px(g, x2, y-8, 4, 16, '#8a5a2b');
+      px(g, x2, y-8, 4, 2, '#a8713a');
+    }
+    px(g, 0, y+5, FW, 2, '#6b4a26');
+  }
+  function fenceV(x3){
+    px(g, x3, 0, 3, FH, '#6b4a26');
+    for(var y3=0;y3<FH;y3+=22){
+      px(g, x3-6, y3, 16, 4, '#8a5a2b');
+    }
+  }
+  fenceH(FH-14);
+  fenceV(0);
+  fenceV(FW-4);
+  /* 위쪽 울타리는 헛간 오른쪽만 */
+  for(var x4=bw+12;x4<FW;x4+=22){
+    px(g, x4, 6, 4, 18, '#8a5a2b');
+    px(g, x4, 6, 4, 2, '#a8713a');
+  }
+  px(g, bw+12, 8, FW-(bw+12), 3, '#6b4a26');
+}
+
+function drawEmoji(text, x, y, size, flip){
+  ctx.save();
+  ctx.translate(x, y);
+  if(flip) ctx.scale(-1,1);
+  ctx.font = size + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+
+function render(){
+  if(!terrain || !S) return;
+  var now = performance.now()/1000;
+  ctx.clearRect(0,0,FW,FH);
+  ctx.drawImage(terrain, 0, 0, FW, FH);
+
+  /* 사료 더미 */
+  feedPiles.forEach(function(p){
+    if(p.amount <= 0) return;
+    var bob = Math.sin(now*4 + p.x*10)*1.5;
+    drawEmoji('🌾', p.x*FW, p.y*FH + bob, 18, false);
+  });
+
+  /* 배설물 */
+  S.manure.forEach(function(m){
+    drawEmoji('💩', m.x*FW, m.y*FH, 16, false);
+  });
+
+  /* 동물 (아래쪽부터) */
+  var list = S.animals.slice().sort(function(a,b){ return a.y - b.y; });
+  list.forEach(function(a){
+    var spc = SPECIES[a.sp];
+    var size = clamp(FW * spc.size, 16, 58);
+    var x = a.x*FW, y = a.y*FH;
+    ctx.fillStyle = 'rgba(0,0,0,.20)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + size*0.34, size*0.3, size*0.11, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    var walkBob = 0, tilt = 0;
+    if(a.state === 'walk'){
+      walkBob = Math.abs(Math.sin(a.phase))*size*0.06;
+      tilt = Math.sin(a.phase)*0.06;
+    }else if(a.state === 'eat'){
+      walkBob = Math.sin(now*7)*size*0.03;
+      tilt = Math.sin(now*7)*0.05;
+    }
+    ctx.save();
+    ctx.translate(x, y - size*0.10 - walkBob);
+    if(a.dir === 1) ctx.scale(-1,1);
+    ctx.rotate(tilt);
+    ctx.font = size + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(spc.icon, 0, 0);
+    ctx.restore();
+
+    if(S.selected === a.id){
+      var ay = y - size*0.72;
+      px(ctx, x-3, ay, 6, 4, '#f6c945');
+      px(ctx, x-2, ay+4, 4, 2, '#f6c945');
+      px(ctx, x-1, ay+6, 2, 2, '#f6c945');
+    }
+    if(a.fullness < 30){
+      drawEmoji('💢', x + size*0.34, y - size*0.55, 12, false);
+    }
+  });
+
+  /* 파티클 */
+  particles.forEach(function(p){
+    ctx.globalAlpha = clamp(p.life, 0, 1);
+    drawEmoji(p.text, p.x*FW, p.y*FH, 14, false);
+    ctx.globalAlpha = 1;
+  });
+
+  /* 날씨 연출 */
+  var w = WEATHERS[S.weather];
+  if(S.weather === 'rain'){
+    ctx.strokeStyle = 'rgba(180,220,255,.55)';
+    ctx.lineWidth = 1;
+    for(var i=0;i<38;i++){
+      var rx = (i*97 + now*180) % (FW+60) - 30;
+      var ry = (i*61 + now*420) % (FH+40) - 20;
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx-4, ry+10);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(40,70,110,.12)';
+    ctx.fillRect(0,0,FW,FH);
+  }else if(S.weather === 'cold'){
+    ctx.fillStyle = 'rgba(255,255,255,.8)';
+    for(var j=0;j<26;j++){
+      var sx = (j*67 + now*22) % FW;
+      var sy = (j*53 + now*38) % FH;
+      ctx.fillRect(sx, sy, 2, 2);
+    }
+    ctx.fillStyle = 'rgba(180,220,255,.10)';
+    ctx.fillRect(0,0,FW,FH);
+  }else if(S.weather === 'heat'){
+    ctx.fillStyle = 'rgba(255,140,40,.09)';
+    ctx.fillRect(0,0,FW,FH);
+    ctx.fillStyle = 'rgba(255,230,150,.16)';
+    for(var k=0;k<3;k++){
+      var hy = (now*24 + k*70) % FH;
+      ctx.fillRect(0, hy, FW, 3);
+    }
+  }
+}
+
+/* ════════════════ field tap ════════════════ */
+cv.addEventListener('pointerdown', function(e){
+  if(!S) return;
+  var r = cv.getBoundingClientRect();
+  var x = (e.clientX - r.left) / r.width;
+  var y = (e.clientY - r.top) / r.height;
+
+  var mi = -1, md = 1e9;
+  S.manure.forEach(function(m, i){
+    var d = Math.hypot((m.x-x)*FW, (m.y-y)*FH);
+    if(d < md){ md = d; mi = i; }
+  });
+  if(mi >= 0 && md < 24){ cleanOne(mi); updateHud(true); return; }
+
+  var best = null, bd = 1e9;
+  S.animals.forEach(function(a){
+    var d = Math.hypot((a.x-x)*FW, (a.y-y)*FH);
+    if(d < bd){ bd = d; best = a; }
+  });
+  if(best && bd < 44){ selectAnimal(best.id); }
+});
+
+/* ════════════════ loop ════════════════ */
+var lastT = performance.now();
+
+function loop(now){
+  var dt = Math.min(0.05, (now - lastT)/1000);
+  lastT = now;
+
+  if(S && S.started){
+    if(S.speed > 0){
+      S.gt += dt * S.speed;
+      var guard = 0;
+      while(S.gt >= DAY_SECONDS && guard < 6){ S.gt -= DAY_SECONDS; tickDay(); guard++; }
+      updateAnimals(dt * S.speed);
+      S.stamina = clamp(S.stamina + dt*0.5, 0, 100);
+    }
+    hudAcc += dt;
+    if(hudAcc > 0.15){ hudAcc = 0; updateHud(false); }
+    render();
+    if(Date.now() - lastSave > 6000) save();
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ════════════════ boot ════════════════ */
+buildMap();
+renderStart();
+
+var saved = load();
+if(saved){
+  S = saved;
+  resumeGame();
+}else{
+  S = null;
+}
+
+window.addEventListener('resize', function(){
+  if(S && S.started) setTimeout(resizeField, 60);
+});
+window.addEventListener('orientationchange', function(){
+  if(S && S.started) setTimeout(resizeField, 250);
+});
+
+/* 화면이 가려졌다 돌아와도 시간이 폭주하지 않게 */
+document.addEventListener('visibilitychange', function(){
+  if(!document.hidden){ lastT = performance.now(); }
+  else if(S) save();
+});
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
