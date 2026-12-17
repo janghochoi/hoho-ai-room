@@ -1355,9 +1355,9 @@ function ridge(g, fw, baseY, height, color, seed, step, snow){
   }
   if(snow){
     g.fillStyle = C.mtnSnow;
-    tops.forEach(function(p){
-      if(p[1] > height * 0.72){
-        g.fillRect(p[0], Math.round(baseY - p[1]), step + 1, Math.max(2, Math.round(p[1] * 0.12)));
+    tops.forEach(function(p, i){
+      if(p[1] > height * 0.86 && (i % 3) !== 2){
+        g.fillRect(p[0], Math.round(baseY - p[1]), step + 1, Math.max(2, Math.round(p[1] * 0.05)));
       }
     });
   }
@@ -1476,7 +1476,7 @@ function buildSceneInto(fw, fh, mode){
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
   g.imageSmoothingEnabled = false;
 
-  var skyH = mode === 'title' ? Math.round(fh * 0.56) : clamp(Math.round(fh * 0.30), SZ(56), SZ(150));
+  var skyH = mode === 'title' ? Math.round(fh * 0.50) : clamp(Math.round(fh * 0.30), SZ(56), SZ(150));
   var horizon = skyH;
 
   /* 하늘 */
@@ -1621,7 +1621,7 @@ function buildTitleScene(){
     var sps = ['cow','pig','chicken','cow','chicken','pig'];
     for(var i = 0; i < 6; i++){
       titleAnimals.push({
-        sp: sps[i], x: rnd(0.08, 0.92), y: rnd(0.66, 0.92), tx: rnd(0.08, 0.92), ty: rnd(0.66, 0.92),
+        sp: sps[i], x: rnd(0.08, 0.90), y: rnd(0.58, 0.76), tx: rnd(0.08, 0.90), ty: rnd(0.58, 0.76),
         dir: 1, phase: rnd(0, 6), vt: Math.random(), pause: rnd(0, 2)
       });
     }
@@ -1632,7 +1632,7 @@ function updateTitleAnimals(dt){
     var dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy);
     if(d < 0.01){
       a.pause -= dt;
-      if(a.pause <= 0){ a.tx = rnd(0.07, 0.90); a.ty = rnd(0.64, 0.94); a.pause = rnd(0.4, 1.8); }
+      if(a.pause <= 0){ a.tx = rnd(0.07, 0.90); a.ty = rnd(0.57, 0.76); a.pause = rnd(0.4, 1.8); }
       return;
     }
     var sp = 0.05 * dt;
@@ -2190,7 +2190,7 @@ function drawTitle(){
   var now = T;
   if(!titleScene || titleSceneDirty || titleScene.fw !== VW || titleScene.fh !== H) buildTitleScene();
   if(titleScene) ctx.drawImage(titleScene.canvas, VX, 0, VW, H);
-  drawClouds({x:VX, y:0, w:VW, h:H}, now, H * 0.56);
+  drawClouds({x:VX, y:0, w:VW, h:H}, now, H * 0.50);
   drawTitleAnimals(now);
 
   /* 로고 */
@@ -2218,8 +2218,8 @@ function drawTitle(){
   if(hasSave){
     var info = '저장된 목장 · ' + SPECIES[S.species].name + ' · ' + REGIONS[S.region].name + ' · D+' + Math.floor(S.day);
     var iw = Math.min(VW - 40, measure(info, SZ(10.5), true) + SZ(24));
-    panel(cx0 - iw / 2, ly + logoSize * 1.08, iw, SZ(22), {fill:'rgba(255,255,255,0.85)', border:C.greenD, shadow:false});
-    text(fit(info, iw - SZ(12), SZ(10.5), true), cx0, ly + logoSize * 1.08 + SZ(5), SZ(10.5), C.greenD, {align:'center', bold:true});
+    panel(cx0 - iw / 2, ly + logoSize * 1.18, iw, SZ(22), {fill:'rgba(255,255,255,0.85)', border:C.greenD, shadow:false});
+    text(fit(info, iw - SZ(12), SZ(10.5), true), cx0, ly + logoSize * 1.18 + SZ(5), SZ(10.5), C.greenD, {align:'center', bold:true});
   }
 
   /* 버튼 */
@@ -2246,7 +2246,7 @@ function drawTitle(){
     drawIcon2('home', btnX + SZ(28), cy2 + contH / 2, Math.max(2, Math.round(1.8 * UI)));
   }
   /* 하단 안내 */
-  var hintY = H - SAB - SZ(22);
+  var hintY = H - SAB - SZ(28);
   var hint = '소 · 돼지 · 닭을 고르고, 지역을 골라 목장을 키워요';
   var hw2 = Math.min(VW - SZ(20), measure(hint, SZ(9.5), true) + SZ(20));
   panel(cx0 - hw2 / 2, hintY - SZ(4), hw2, SZ(20), {fill:'rgba(255,248,224,0.8)', border:C.creamDD, shadow:false});
