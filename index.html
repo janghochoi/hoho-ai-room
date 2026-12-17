@@ -1962,19 +1962,33 @@ function drawEventStrip(x, y, w, h){
   px(x + 3, yy + 3, w - 6, 2, C.gold);
   drawIcon2(eventPopup.icon, x + SZ(13), yy + h / 2, Math.max(1, Math.round(1.5 * UI)));
   var tx = x + SZ(25), avail = w - SZ(32), size = SZ(10.5);
+  var body = String(eventPopup.text || '');
+  if(body.indexOf(eventPopup.title) === 0) body = body.slice(eventPopup.title.length).replace(/^[\s·!]+/, '');
   text(eventPopup.title, tx, yy + Math.round((h - size) / 2), size, C.redD, {bold:true});
   var ttlW = measure(eventPopup.title, size, true);
-  text(fit(' · ' + eventPopup.text, avail - ttlW, size, true), tx + ttlW, yy + Math.round((h - size) / 2), size, C.ink, {bold:true});
+  if(body) text(fit(' · ' + body, avail - ttlW, size, true), tx + ttlW, yy + Math.round((h - size) / 2), size, C.ink, {bold:true});
   ctx.globalAlpha = 1;
 }
 /* 상단 둘째 줄 — 미션 칩(왼쪽) + 사료 칩(오른쪽 컴팩트) */
+function guideActive(){
+  return !!(S && !guideOff && S.shipCount < 1 && (T - guideT0) <= 60);
+}
 function drawTopInfo(FB){
   var h = SZ(26), y = topY() + SZ(22) + SZ(4);
-  var fw = SZ(40), fg = SZ(4);
+  var fw = SZ(36), fg = SZ(3);
   var feedsW = fw * 4 + fg * 3;
   var x0 = FB.x + SZ(8);
   var mw = Math.max(SZ(110), FB.w - SZ(16) - feedsW - SZ(6));
-  if(S.mission){
+  if(guideActive()){
+    var gsz = SZ(10);
+    var gstr = (S.tut.clean ? '✓' : '1)') + ' 청소 → ' + (S.tut.feed ? '✓' : '2)') + ' 먹이 → 3) 출하!';
+    panel(x0, y, mw, h, {fill:'#fff6d4', border:C.goldD, shadow:false});
+    px(x0 + 3, y + 3, 4, h - 6, C.gold);
+    drawIcon2('target', x0 + SZ(15), y + h / 2, Math.max(2, Math.round(1.4 * UI)));
+    text(fit(gstr, mw - SZ(40), gsz, true), x0 + SZ(25), y + Math.round((h - gsz) / 2), gsz, C.ink, {bold:true});
+    text('✕', x0 + mw - SZ(10), y + Math.round((h - SZ(11)) / 2), SZ(11), C.ink3, {align:'center', bold:true});
+    addHit(x0, y, mw, h, function(){ guideOff = true; });
+  } else if(S.mission){
     var m = S.mission, done = m.prog >= m.n;
     var txt = m.text + ' ' + m.prog + '/' + m.n;
     var size = SZ(10);
@@ -1988,8 +2002,8 @@ function drawTopInfo(FB){
     var f = FEEDS[k], x = fx0 + i * (fw + fg), on = S.feedKey === k, stock = S.inventory[k] || 0;
     chipBg(x, y, fw, h, on);
     ctx.globalAlpha = stock > 0 ? 1 : 0.5;
-    drawFeedSack(k, x + SZ(11), y + h / 2, Math.max(2, Math.round(1.5 * UI)));
-    text(String(stock), x + fw - SZ(4), y + h - SZ(13), SZ(9), on ? C.ink : C.ink2, {align:'right', bold:on});
+    drawFeedSack(k, x + SZ(10), y + h / 2, Math.max(2, Math.round(1.4 * UI)));
+    text(String(stock), x + fw - SZ(3), y + h - SZ(12), SZ(8.5), on ? C.ink : C.ink2, {align:'right', bold:on});
     ctx.globalAlpha = 1;
     addHit(x, y, fw, h, function(){
       S.feedKey = k; save();
@@ -1997,74 +2011,6 @@ function drawTopInfo(FB){
       tapPoint(x + fw / 2, y + h / 2);
     });
   });
-}
-/* 첫 30초 목표 가이드 — 첫 출하 전까지만 */
-function drawGuide(FB){
-  if(!S || guideOff || S.shipCount > 0) return;
-  if(T - guideT0 > 60) return;
-  var h = SZ(26);
-  var y = topY() + SZ(22) + SZ(4) + SZ(26) + SZ(5);
-  var x = FB.x + SZ(8), w = FB.w - SZ(16), size = SZ(10);
-  var str = (S.tut.clean ? '✓' : '1)') + ' 똥 터치 청소  →  ' + (S.tut.feed ? '✓' : '2)') + ' 먹이 뿌리기  →  3) 출하!';
-  var pulse = 0.5 + 0.5 * Math.sin(T * 3);
-  panel(x, y, w, h, {fill:'#fff6d4', border:C.goldD, shadow:false});
-  px(x + 3, y + 3, 4, h - 6, C.gold);
-  drawIcon2('target', x + SZ(17), y + h / 2, Math.max(2, Math.round(1.4 * UI)));
-  text(fit(str, w - SZ(56), size, true), x + SZ(28), y + Math.round((h - size) / 2), size, C.ink, {bold:true});
-  ctx.globalAlpha = 0.55 + 0.45 * pulse;
-  text('✕', x + w - SZ(12), y + Math.round((h - SZ(11)) / 2), SZ(11), C.ink3, {align:'center', bold:true});
-  ctx.globalAlpha = 1;
-  addHit(x, y, w, h, function(){ guideOff = true; });
-}
-/* 동물 탭 상세 미니 카드 — 성장% · 예상 등급 · 출하 가능 여부 */
-function drawTapCard(PB){
-  if(!tapCard) return;
-  var age = T - tapCard.t0;
-  if(age > 2.9){ tapCard = null; return; }
-  var a = findAnimal(tapCard.id);
-  if(!a){ tapCard = null; return; }
-  var spc = SPECIES[a.sp];
-  var p = animalPos(a, PB);
-  var u = speciesU(a.sp, PB.w) + 0.6;
-  var sprH = speciesSpriteH(a.sp, u);
-  var w = Math.min(SZ(206), PB.w - SZ(16)), h = SZ(72);
-  var cx = clamp(p.x, PB.x + w / 2 + SZ(6), PB.x + PB.w - w / 2 - SZ(6));
-  var bx = Math.round(cx - w / 2);
-  var by = Math.round(p.y - sprH - SZ(14) - h);
-  var below = false;
-  if(by < PB.y + SZ(130)){ by = Math.round(p.y + SZ(14)); below = true; }
-  var fade = age > 2.2 ? clamp(1 - (age - 2.2) / 0.7, 0, 1) : 1;
-  ctx.globalAlpha = fade;
-  panel(bx, by, w, h, {fill:'rgba(255,251,236,0.98)', border:C.woodD});
-  var tailX = clamp(Math.round(p.x), bx + SZ(16), bx + w - SZ(16));
-  if(!below){ px(tailX - 4, by + h, 8, 4, C.woodD); px(tailX - 2, by + h, 4, 3, '#fffbec'); }
-  else { px(tailX - 4, by - 4, 8, 4, C.woodD); px(tailX - 2, by - 3, 4, 3, '#fffbec'); }
-  text(spc.name + ' ' + a.n + '번', bx + SZ(9), by + SZ(5), SZ(12), C.ink, {bold:true});
-  var g = gradeOf(a.sp, qualityScore(a, false));
-  var inWin = a.month >= spc.shipMin && a.month <= spc.shipMax;
-  var over = a.month > spc.shipMax;
-  var gc = inWin ? C.green : (over ? '#e0a45c' : C.gold);
-  var gtxt = '예상 ' + g;
-  var gw = measure(gtxt, SZ(9.5), true) + SZ(14);
-  var gx = bx + w - gw - SZ(7);
-  px(gx - 1, by + SZ(4), gw + 2, SZ(17), C.woodD);
-  px(gx, by + SZ(5), gw, SZ(15), gc);
-  text(gtxt, gx + gw / 2, by + SZ(6), SZ(9.5), inWin ? C.white : C.ink, {align:'center', bold:true});
-  var gg = clamp((a.month - spc.startMonth) / Math.max(0.01, spc.shipMax - spc.startMonth), 0, 1);
-  var pct = Math.round(gg * 100);
-  text('성장 ' + pct + '%  ·  ' + a.month.toFixed(1) + '개월  ·  ' + Math.round(a.weight) + 'kg', bx + SZ(9), by + SZ(24), SZ(9), C.ink2);
-  var barX = bx + SZ(9), barW = w - SZ(18), barY = by + SZ(39), barH = SZ(8);
-  px(barX, barY, barW, barH, C.woodD);
-  px(barX + 1, barY + 1, barW - 2, barH - 2, '#f2e6c8');
-  var fw2 = Math.round((barW - 2) * gg);
-  if(fw2 > 0) px(barX + 1, barY + 1, fw2, barH - 2, inWin ? C.green : C.gold);
-  var zs = clamp((spc.shipMin - spc.startMonth) / Math.max(0.01, spc.shipMax - spc.startMonth), 0, 1);
-  px(barX + 1 + Math.round((barW - 2) * zs) - 1, barY - 2, 2, barH + 3, C.redD);
-  var stat = inWin ? '출하 적기! 지금 내보내면 최고가'
-           : (over ? '적정기 지남 — 등급이 떨어져요'
-           : '출하까지 ' + (spc.shipMin - a.month).toFixed(1) + '개월 남음');
-  text(fit(stat, w - SZ(18), SZ(9.5), true), bx + SZ(9), by + SZ(51), SZ(9.5), inWin ? C.greenD : (over ? C.redD : C.ink2), {bold:true});
-  ctx.globalAlpha = 1;
 }
 function drawBanner(FB){
   if(!banner) return;
@@ -2223,7 +2169,6 @@ function drawRanch(){
   renderField(FB, PB, now);
   drawTicker(FB);
   drawTopInfo(FB);
-  drawGuide(FB);
   drawBanner(PB);
   drawTapCard(PB);
   drawHud(FB);
