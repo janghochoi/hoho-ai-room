@@ -652,6 +652,15 @@ function newState(sp, region){
   };
   st.unlocked[sp] = true;
   for(var i = 0; i < spc.startCount; i++) st.animals.push(makeAnimal(sp, i + 1));
+  /* v4: 첫 목장은 조금 자란 상태로 시작해 첫 출하까지 30초 안팎 */
+  st.animals.forEach(function(a){
+    a.month += (spc.shipMin - spc.startMonth) * 0.35;
+    a.weight = weightFor(a, spc);
+  });
+  /* v4: 시작부터 치울 똥 3개 — 첫 목표를 바로 할 수 있게 */
+  for(var mi = 0; mi < 3; mi++){
+    st.manure.push({x: rnd(0.16, 0.84), y: rnd(0.5, 0.88), t: 0});
+  }
   st.selected = st.animals[0] ? st.animals[0].id : null;
   st.mission = newMission(st);
   return st;
