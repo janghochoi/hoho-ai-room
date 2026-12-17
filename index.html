@@ -632,6 +632,7 @@ var titleAnimals = [];
 var banner = null, eventPopup = null, sweep = null;
 var combo = {n:0, t:-9};
 var tapFx = [];
+var guideT0 = 0, guideOff = false, tapCard = null;
 
 function newState(sp, region){
   var spc = SPECIES[sp];
@@ -646,7 +647,8 @@ function newState(sp, region){
     unlocked:{cow:false, pig:false, chicken:false},
     gradeCounts:{}, adDay:-1,
     animals:[], manure:[], eggs:0, selected:null, shipCount:0,
-    evt:null, evtT:rnd(10, 18), mission:null, shipBonus:false, pets:0
+    evt:null, evtT:rnd(10, 18), mission:null, shipBonus:false, pets:0,
+    tut:{clean:0, feed:0, ship:0}
   };
   st.unlocked[sp] = true;
   for(var i = 0; i < spc.startCount; i++) st.animals.push(makeAnimal(sp, i + 1));
@@ -702,6 +704,7 @@ function normalizeLoaded(o){
   if(o.adDay == null) o.adDay = -1;
   if(o.eggs == null) o.eggs = 0;
   if(o.pets == null) o.pets = 0;
+  o.tut = o.tut || {clean:0, feed:0, ship:0};
   if(!o.manure) o.manure = [];
   o.evt = null; o.evtT = rnd(10, 18); o.shipBonus = !!o.shipBonus;
   o.v = 4;
@@ -1056,7 +1059,7 @@ function findAnimal(id){
 function selectAnimal(id){ S.selected = id; }
 function petAnimal(a){
   var p = animalScenePos(a);
-  var uu = speciesU(a.sp, fieldBox().w) + 0.6;
+  var uu = speciesU(a.sp, playBox().w) + 0.6;
   a.bub = {text: pick(SPECIES[a.sp].voice), t0: T};
   a.hap = 1;
   a.petT = T;
@@ -1089,7 +1092,7 @@ function doFeed(key){
       t0: T + i * 0.06, col: FEEDS[key].col, col2: FEEDS[key].col2, land: false
     });
   }
-  var FB = fieldBox();
+  var FB = playBox();
   feedPiles.forEach(function(p, i){
     var sx = FB.x + 0.5 * FB.w, sy = FB.y + FB.h * 0.98;
     for(var k = 0; k < 6; k++){
@@ -1106,6 +1109,7 @@ function doFeed(key){
   });
   for(var i2 = 0; i2 < 6; i2++) pushText(rnd(0.3, 0.7), rnd(0.45, 0.6), '+성장', '#f2ffdc', SZ(14));
   showToast(FEEDS[key].name + ' ' + use + '포 뿌렸어요!');
+  S.tut.feed = 1;
   missionProg('feed', 1);
   save();
 }
@@ -1115,11 +1119,11 @@ function doClean(){
   if(n === 0){ showToast('깔짚이 벌써 깨끗해요'); return; }
   S.stamina -= 6;
   S.manure.forEach(function(m, i){
-    var FB = fieldBox();
     pushParticles(m.x, m.y, 'dust', 3);
   });
   S.manure = [];
   S.cleanliness = clamp(S.cleanliness + 6 + n * 3, 0, 100);
+  S.tut.clean = 1;
   sweep = {t0:T, dur:0.9};
   pushText(0.5, 0.62, '+청결 ' + Math.round(6 + n * 3), '#e8f8ff', SZ(16));
   for(var i = 0; i < 10; i++) particles.push({type:'dust', x:rnd(0.15,0.85), y:rnd(0.55,0.9), vx:rnd(-0.05,0.05), vy:-rnd(0.03,0.09), life:rnd(0.5,1.0), max:1.0});
@@ -1141,6 +1145,7 @@ function cleanOne(idx, sx, sy){
     pushText(m.x, m.y - 0.04, '콤보 x' + combo.n + '!', '#ffd9cf', SZ(14));
   }
   S.cleanliness = clamp(S.cleanliness + bonus, 0, 100);
+  S.tut.clean = 1;
   pushParticles(m.x, m.y, 'dust', 5);
   pushText(m.x, m.y - 0.02, '+청결', '#e8f8ff', SZ(12));
   missionProg('clean', 1);
@@ -1158,6 +1163,7 @@ function shipAnimal(id){
   S.gradeCounts[a.sp + ':' + g] = (S.gradeCounts[a.sp + ':' + g] || 0) + 1;
   S.animals = S.animals.filter(function(x){ return x.id !== id; });
   S.shipCount += 1;
+  S.tut.ship = 1;
   if(S.selected === id) S.selected = S.animals[0] ? S.animals[0].id : null;
   var brand = REGIONS[S.region].brand[a.sp] || '';
   var review = pick(REVIEWS[a.sp][g] || ['맛있게 먹었습니다.']).replace('{brand}', brand).replace('{env}', String(eggEnvNumber()));
@@ -1182,6 +1188,7 @@ function shipEggs(){
   S.gradeCounts['chicken:' + g] = (S.gradeCounts['chicken:' + g] || 0) + 1;
   S.eggs -= qty;
   S.shipCount += 1;
+  S.tut.ship = 1;
   var review = pick(REVIEWS.chicken[g] || ['계란 잘 먹었습니다.']).replace('{brand}', REGIONS[S.region].brand.chicken).replace('{env}', String(env));
   pushParticles(0.5, 0.7, 'coin', 14);
   pushParticles(0.5, 0.7, 'star', 8);
@@ -1263,6 +1270,7 @@ function startGame(sp, region){
   feedPiles = []; particles = []; animalSeq = S.animals.length + 10;
   modal = null; sheet = null; scene = null; sceneDirty = true;
   banner = null; eventPopup = null; combo = {n:0, t:-9}; sweep = null;
+  guideT0 = T; guideOff = false; tapCard = null;
   screen = 'ranch';
   buildScene();
   save();
@@ -1292,19 +1300,26 @@ function goSelect(){
 
 /* ───────────── 11. 레이아웃 ───────────── */
 function hudH(){
-  var p = SZ(5);
-  return SAT + p + SZ(26) + SZ(3) + SZ(15) + p;
+  var p = SZ(6);
+  return SAT + p + SZ(28) + SZ(4) + SZ(16) + p;
 }
-function actionH(){ return SZ(62) + SZ(7) * 2 + 3 + SAB; }
-function fieldBox(){
-  var hb = hudH();
-  var ah = actionH();
-  return {x: VX, y: hb, w: VW, h: Math.max(120, H - hb - ah)};
+/* v4 — 하단은 안전영역 + 여유 22px 를 두고 액션 패널을 띄운다 */
+function actBtnH(){ return Math.max(56, SZ(64)); }
+function actPadH(){ return SZ(10); }
+function actPanelH(){ return actBtnH() + actPadH() * 2 + 5; }
+function bottomGap(){ return SAB + SZ(22); }
+function actTop(){ return H - bottomGap() - actPanelH(); }
+function actionH(){ return H - actTop(); }
+/* fieldBox = 배경이 그려지는 영역(화면 끝까지) · playBox = 동물이 노는 영역(패널 위까지) */
+function fieldBox(){ return {x: VX, y: hudH(), w: VW, h: Math.max(200, H - hudH())}; }
+function playBox(){
+  var t = actTop();
+  return {x: VX, y: hudH(), w: VW, h: Math.max(140, t - hudH() - SZ(4))};
 }
 function animalPos(a, FB){ return {x: FB.x + a.x * FB.w, y: FB.y + a.y * FB.h}; }
-function animalScenePos(a){ return animalPos(a, fieldBox()); }
+function animalScenePos(a){ return animalPos(a, playBox()); }
 function sceneAnimalU(){
-  var FB = fieldBox(), sp = S ? S.species : 'cow';
+  var FB = playBox(), sp = S ? S.species : 'cow';
   return speciesU(sp, FB.w) + 0.6;
 }
 function speciesU(sp, fw){
@@ -1856,54 +1871,8 @@ function drawSweep(FB, now){
   drawIcon2('broom', Math.round(x), Math.round(y - 8), Math.max(2, Math.round(2.2 * UI)));
   ctx.globalAlpha = 1;
 }
-function drawSelInfo(FB){
-  var pw = FB.w - SZ(16), phh = SZ(48), px0 = FB.x + SZ(8), py0 = FB.y + FB.h - SZ(26) - SZ(6) - phh;
-  panel(px0, py0, pw, phh, {fill:'rgba(255,248,224,0.97)', border:C.woodD});
-  var a = S.selected ? findAnimal(S.selected) : null;
-  if(!a && S.animals.length) a = S.animals[0];
-  if(!a){
-    text('동물이 없어요 — 상점에서 입식해 보세요', px0 + pw / 2, py0 + SZ(12), SZ(12), C.ink2, {align:'center'});
-    return;
-  }
-  var spc = SPECIES[a.sp];
-  text(spc.name + ' ' + a.n + '번', px0 + SZ(8), py0 + SZ(4), SZ(12), C.ink, {bold:true});
-  var g = gradeOf(a.sp, qualityScore(a, false));
-  var inWin = a.month >= spc.shipMin && a.month <= spc.shipMax;
-  var chipTxt = '예상 ' + g;
-  var chipW = measure(chipTxt, SZ(10), true) + SZ(12), chipH = SZ(16);
-  var chipX = px0 + pw - chipW - SZ(6), chipY = py0 + SZ(3);
-  px(chipX - 1, chipY - 1, chipW + 2, chipH + 2, C.woodD);
-  px(chipX, chipY, chipW, chipH, inWin ? C.green : (a.month < spc.shipMin ? C.gold : '#e0a45c'));
-  text(chipTxt, chipX + chipW / 2, chipY + Math.round((chipH - SZ(10)) / 2), SZ(10), inWin ? C.white : C.ink, {align:'center', bold:true});
-  /* 성장 게이지 */
-  var gx = px0 + SZ(8), gw = pw - SZ(16) - chipW - SZ(20), gy = py0 + SZ(23), gh = SZ(8);
-  px(gx, gy, gw, gh, C.woodD); px(gx + 1, gy + 1, gw - 2, gh - 2, '#f2e6c8');
-  var total = spc.maxMonth - spc.startMonth;
-  var zs = clamp((spc.shipMin - spc.startMonth) / total, 0, 1) * (gw - 2);
-  var ze = clamp((spc.shipMax - spc.startMonth) / total, 0, 1) * (gw - 2);
-  if(ze > zs) px(gx + 1 + zs, gy + 1, ze - zs, gh - 2, '#b9e88d');
-  var nx = Math.round(clamp((a.month - spc.startMonth) / total, 0, 1) * Math.max(1, gw - 6));
-  px(gx + 1 + nx, gy - 2, 4, gh + 3, C.redD);
-  px(gx + 1 + nx, gy - 2, 4, 1, C.cream);
-  text(a.month.toFixed(1) + '개월 · ' + Math.round(a.weight) + 'kg · ' + (inWin ? '출하 적기!' : '적정 ' + spc.shipMin + '~' + spc.shipMax + '개월'),
-    px0 + SZ(8), py0 + SZ(34), SZ(9.5), inWin ? C.greenD : C.ink2, {shadow:false});
-}
-function drawFeedChips(FB){
-  var ch = SZ(24), y = FB.y + FB.h - ch - SZ(2);
-  var gap = SZ(3), w = Math.floor((FB.w - SZ(12) - gap * 3) / 4);
-  FEED_ORDER.forEach(function(k, i){
-    var f = FEEDS[k], x = FB.x + SZ(6) + i * (w + gap), on = S.feedKey === k, stock = S.inventory[k] || 0;
-    chipBg(x, y, w, ch, on);
-    ctx.globalAlpha = stock > 0 ? 1 : 0.55;
-    drawFeedSack(k, x + SZ(8), y + ch / 2, Math.max(2, Math.round(1.6 * UI)));
-    text(fit(f.name, w - SZ(24), SZ(9.5), on), x + SZ(19), y + SZ(3), SZ(9.5), on ? C.ink : C.ink2, {bold:on});
-    text(String(stock), x + w - SZ(3), y + SZ(11), SZ(9), on ? C.ink : C.ink2, {align:'right'});
-    ctx.globalAlpha = 1;
-    addHit(x, y, w, ch, function(){ S.feedKey = k; tapPoint(x + w / 2, y + ch / 2); });
-  });
-}
 function tapPoint(x, y){ tapFx.push({x:x, y:y, life:0.4}); }
-function renderField(FB, now){
+function renderField(FB, PB, now){
   if(!scene || sceneDirty || scene.fw !== FB.w || scene.fh !== FB.h) buildScene();
   if(!scene) return;
   ctx.drawImage(scene.canvas, FB.x, FB.y, FB.w, FB.h);
@@ -1923,36 +1892,35 @@ function renderField(FB, now){
     px(ppx - 2, ppy - 2, 4, 4, C.woodD);
   }
   feedPiles.forEach(function(p){
-    if(p.amount > 0) drawFeedPile(FB.x + p.x * FB.w, FB.y + p.y * FB.h, now, p);
+    if(p.amount > 0) drawFeedPile(PB.x + p.x * PB.w, PB.y + p.y * PB.h, now, p);
   });
-  S.manure.forEach(function(m){ drawManure(FB.x + m.x * FB.w, FB.y + m.y * FB.h, now); });
+  S.manure.forEach(function(m){ drawManure(PB.x + m.x * PB.w, PB.y + m.y * PB.h, now); });
   var list = S.animals.slice().sort(function(a, b){ return a.y - b.y; });
-  list.forEach(function(a){ drawAnimal(a, FB, now); });
-  drawParticles(FB);
+  list.forEach(function(a){ drawAnimal(a, PB, now); });
+  drawParticles(PB);
   drawWeatherOverlay(FB, now);
   drawSweep(FB, now);
-  addHit(FB.x, FB.y, FB.w, FB.h, onFieldTap);
-  drawSelInfo(FB);
-  drawFeedChips(FB);
+  addHit(PB.x, PB.y, PB.w, PB.h, onFieldTap);
 }
 function onFieldTap(tx, ty){
   if(!S) return;
-  var FB = fieldBox();
+  var PB = playBox();
   var mi = -1, md = 1e9;
   S.manure.forEach(function(m, i){
-    var d = Math.hypot(FB.x + m.x * FB.w - tx, FB.y + m.y * FB.h - ty);
+    var d = Math.hypot(PB.x + m.x * PB.w - tx, PB.y + m.y * PB.h - ty);
     if(d < md){ md = d; mi = i; }
   });
-  if(mi >= 0 && md < Math.max(20, 26 * UI)){ cleanOne(mi, tx, ty); return; }
+  if(mi >= 0 && md < Math.max(24, 30 * UI)){ cleanOne(mi, tx, ty); return; }
   var best = null, bd = 1e9;
   S.animals.forEach(function(a){
-    var p = animalPos(a, FB);
-    var d = Math.hypot(p.x - tx, p.y - ty + speciesSpriteH(a.sp, speciesU(a.sp, FB.w)) * 0.35);
+    var p = animalPos(a, PB);
+    var d = Math.hypot(p.x - tx, p.y - ty + speciesSpriteH(a.sp, speciesU(a.sp, PB.w)) * 0.35);
     if(d < bd){ bd = d; best = a; }
   });
-  if(best && bd < 48 * UI){
+  if(best && bd < Math.max(48, 56 * UI)){
     S.selected = best.id;
     petAnimal(best);
+    tapCard = {id:best.id, t0:T};
     tapPoint(tx, ty);
     return;
   }
@@ -1960,8 +1928,13 @@ function onFieldTap(tx, ty){
 }
 
 /* ───────────── 14. 티커 · 이벤트 · 리뷰 배너 ───────────── */
+function topY(){ return hudH() + SZ(8); }
 function drawTicker(FB){
-  var h = SZ(21), x = FB.x + SZ(7), w = FB.w - SZ(14), y = FB.y + SZ(4);
+  var h = SZ(22), x = FB.x + SZ(8), w = FB.w - SZ(16), y = topY();
+  if(eventPopup){
+    if(T - eventPopup.t0 > eventPopup.dur){ eventPopup = null; }
+    else { drawEventStrip(x, y, w, h); return; }
+  }
   panel(x, y, w, h, {fill:'rgba(255,248,224,0.95)', border:C.woodD, shadow:false});
   var iv = SZ(16);
   drawIcon2('news', x + SZ(11), y + h / 2, Math.max(1, Math.round(1.5 * UI)));
@@ -1978,36 +1951,119 @@ function drawTicker(FB){
   }
   ctx.restore();
 }
-function drawMissionChip(FB){
-  if(!S.mission) return;
-  var m = S.mission;
-  var txt = m.text + ' ' + m.prog + '/' + m.n;
-  var size = SZ(9.5);
-  var w = Math.min(FB.w - SZ(20), measure(txt, size, true) + SZ(34)), h = SZ(20);
-  var x = FB.x + SZ(7), y = FB.y + SZ(4) + SZ(24);
-  panel(x, y, w, h, {fill:'rgba(255,255,255,0.85)', border:C.greenD, shadow:false});
-  px(x + 3, y + 3, SZ(14), h - 6, C.green);
-  text('✓', x + 3 + SZ(7), y + SZ(4), SZ(10), C.white, {align:'center', bold:true});
-  text(fit(txt, w - SZ(30), size, true), x + SZ(24), y + Math.round((h - size) / 2), size, C.greenD, {bold:true});
-}
-function drawEventPopup(FB){
-  if(!eventPopup) return;
+function drawEventStrip(x, y, w, h){
   var age = T - eventPopup.t0;
-  if(age > eventPopup.dur){ eventPopup = null; return; }
-  var k = clamp(age / 0.24, 0, 1);
+  var k = clamp(age / 0.26, 0, 1);
   var ease = 1 - Math.pow(1 - k, 3);
-  var out = age > eventPopup.dur - 0.3 ? clamp((eventPopup.dur - age) / 0.3, 0, 1) : 1;
-  var w = Math.min(FB.w - SZ(24), SZ(300)), h = SZ(52);
-  var x = FB.x + Math.round((FB.w - w) / 2) - Math.round((1 - ease) * (w * 0.5 + 20));
-  var y = FB.y + Math.round(FB.h * 0.30);
+  var out = age > eventPopup.dur - 0.4 ? clamp((eventPopup.dur - age) / 0.4, 0, 1) : 1;
+  var yy = y - Math.round((1 - ease) * (h + 4));
   ctx.globalAlpha = out;
-  panel(x, y, w, h, {fill:C.cream, border:C.redD});
-  px(x + 3, y + 3, w - 6, 3, C.red);
-  var ix = x + SZ(24), iy = y + h / 2;
-  pxCircle(ctx, ix, iy, SZ(15), C.goldL, 3);
-  drawIcon2(eventPopup.icon, ix, iy, Math.max(2, Math.round(2 * UI)));
-  text(eventPopup.title, x + SZ(44), y + SZ(9), SZ(13), C.redD, {bold:true});
-  text(fit(eventPopup.text, w - SZ(54), SZ(10.5), true), x + SZ(44), y + SZ(28), SZ(10.5), C.ink, {bold:true});
+  panel(x, yy, w, h, {fill:'#fff1c4', border:C.redD, shadow:false});
+  px(x + 3, yy + 3, w - 6, 2, C.gold);
+  drawIcon2(eventPopup.icon, x + SZ(13), yy + h / 2, Math.max(1, Math.round(1.5 * UI)));
+  var tx = x + SZ(25), avail = w - SZ(32), size = SZ(10.5);
+  text(eventPopup.title, tx, yy + Math.round((h - size) / 2), size, C.redD, {bold:true});
+  var ttlW = measure(eventPopup.title, size, true);
+  text(fit(' · ' + eventPopup.text, avail - ttlW, size, true), tx + ttlW, yy + Math.round((h - size) / 2), size, C.ink, {bold:true});
+  ctx.globalAlpha = 1;
+}
+/* 상단 둘째 줄 — 미션 칩(왼쪽) + 사료 칩(오른쪽 컴팩트) */
+function drawTopInfo(FB){
+  var h = SZ(26), y = topY() + SZ(22) + SZ(4);
+  var fw = SZ(40), fg = SZ(4);
+  var feedsW = fw * 4 + fg * 3;
+  var x0 = FB.x + SZ(8);
+  var mw = Math.max(SZ(110), FB.w - SZ(16) - feedsW - SZ(6));
+  if(S.mission){
+    var m = S.mission, done = m.prog >= m.n;
+    var txt = m.text + ' ' + m.prog + '/' + m.n;
+    var size = SZ(10);
+    panel(x0, y, mw, h, {fill: done ? '#e6ffd4' : 'rgba(255,255,255,0.9)', border:C.greenD, shadow:false});
+    px(x0 + 3, y + 3, SZ(15), h - 6, C.green);
+    text('✓', x0 + 3 + SZ(7), y + Math.round((h - SZ(10.5)) / 2), SZ(10.5), C.white, {align:'center', bold:true});
+    text(fit(txt, mw - SZ(30), size, true), x0 + SZ(24), y + Math.round((h - size) / 2), size, C.greenD, {bold:true});
+  }
+  var fx0 = x0 + mw + SZ(6);
+  FEED_ORDER.forEach(function(k, i){
+    var f = FEEDS[k], x = fx0 + i * (fw + fg), on = S.feedKey === k, stock = S.inventory[k] || 0;
+    chipBg(x, y, fw, h, on);
+    ctx.globalAlpha = stock > 0 ? 1 : 0.5;
+    drawFeedSack(k, x + SZ(11), y + h / 2, Math.max(2, Math.round(1.5 * UI)));
+    text(String(stock), x + fw - SZ(4), y + h - SZ(13), SZ(9), on ? C.ink : C.ink2, {align:'right', bold:on});
+    ctx.globalAlpha = 1;
+    addHit(x, y, fw, h, function(){
+      S.feedKey = k; save();
+      showToast(f.name + ' · 품질 ' + f.q + ' · ' + stock + '포');
+      tapPoint(x + fw / 2, y + h / 2);
+    });
+  });
+}
+/* 첫 30초 목표 가이드 — 첫 출하 전까지만 */
+function drawGuide(FB){
+  if(!S || guideOff || S.shipCount > 0) return;
+  if(T - guideT0 > 60) return;
+  var h = SZ(26);
+  var y = topY() + SZ(22) + SZ(4) + SZ(26) + SZ(5);
+  var x = FB.x + SZ(8), w = FB.w - SZ(16), size = SZ(10);
+  var str = (S.tut.clean ? '✓' : '1)') + ' 똥 터치 청소  →  ' + (S.tut.feed ? '✓' : '2)') + ' 먹이 뿌리기  →  3) 출하!';
+  var pulse = 0.5 + 0.5 * Math.sin(T * 3);
+  panel(x, y, w, h, {fill:'#fff6d4', border:C.goldD, shadow:false});
+  px(x + 3, y + 3, 4, h - 6, C.gold);
+  drawIcon2('target', x + SZ(17), y + h / 2, Math.max(2, Math.round(1.4 * UI)));
+  text(fit(str, w - SZ(56), size, true), x + SZ(28), y + Math.round((h - size) / 2), size, C.ink, {bold:true});
+  ctx.globalAlpha = 0.55 + 0.45 * pulse;
+  text('✕', x + w - SZ(12), y + Math.round((h - SZ(11)) / 2), SZ(11), C.ink3, {align:'center', bold:true});
+  ctx.globalAlpha = 1;
+  addHit(x, y, w, h, function(){ guideOff = true; });
+}
+/* 동물 탭 상세 미니 카드 — 성장% · 예상 등급 · 출하 가능 여부 */
+function drawTapCard(PB){
+  if(!tapCard) return;
+  var age = T - tapCard.t0;
+  if(age > 2.9){ tapCard = null; return; }
+  var a = findAnimal(tapCard.id);
+  if(!a){ tapCard = null; return; }
+  var spc = SPECIES[a.sp];
+  var p = animalPos(a, PB);
+  var u = speciesU(a.sp, PB.w) + 0.6;
+  var sprH = speciesSpriteH(a.sp, u);
+  var w = Math.min(SZ(206), PB.w - SZ(16)), h = SZ(72);
+  var cx = clamp(p.x, PB.x + w / 2 + SZ(6), PB.x + PB.w - w / 2 - SZ(6));
+  var bx = Math.round(cx - w / 2);
+  var by = Math.round(p.y - sprH - SZ(14) - h);
+  var below = false;
+  if(by < PB.y + SZ(130)){ by = Math.round(p.y + SZ(14)); below = true; }
+  var fade = age > 2.2 ? clamp(1 - (age - 2.2) / 0.7, 0, 1) : 1;
+  ctx.globalAlpha = fade;
+  panel(bx, by, w, h, {fill:'rgba(255,251,236,0.98)', border:C.woodD});
+  var tailX = clamp(Math.round(p.x), bx + SZ(16), bx + w - SZ(16));
+  if(!below){ px(tailX - 4, by + h, 8, 4, C.woodD); px(tailX - 2, by + h, 4, 3, '#fffbec'); }
+  else { px(tailX - 4, by - 4, 8, 4, C.woodD); px(tailX - 2, by - 3, 4, 3, '#fffbec'); }
+  text(spc.name + ' ' + a.n + '번', bx + SZ(9), by + SZ(5), SZ(12), C.ink, {bold:true});
+  var g = gradeOf(a.sp, qualityScore(a, false));
+  var inWin = a.month >= spc.shipMin && a.month <= spc.shipMax;
+  var over = a.month > spc.shipMax;
+  var gc = inWin ? C.green : (over ? '#e0a45c' : C.gold);
+  var gtxt = '예상 ' + g;
+  var gw = measure(gtxt, SZ(9.5), true) + SZ(14);
+  var gx = bx + w - gw - SZ(7);
+  px(gx - 1, by + SZ(4), gw + 2, SZ(17), C.woodD);
+  px(gx, by + SZ(5), gw, SZ(15), gc);
+  text(gtxt, gx + gw / 2, by + SZ(6), SZ(9.5), inWin ? C.white : C.ink, {align:'center', bold:true});
+  var gg = clamp((a.month - spc.startMonth) / Math.max(0.01, spc.shipMax - spc.startMonth), 0, 1);
+  var pct = Math.round(gg * 100);
+  text('성장 ' + pct + '%  ·  ' + a.month.toFixed(1) + '개월  ·  ' + Math.round(a.weight) + 'kg', bx + SZ(9), by + SZ(24), SZ(9), C.ink2);
+  var barX = bx + SZ(9), barW = w - SZ(18), barY = by + SZ(39), barH = SZ(8);
+  px(barX, barY, barW, barH, C.woodD);
+  px(barX + 1, barY + 1, barW - 2, barH - 2, '#f2e6c8');
+  var fw2 = Math.round((barW - 2) * gg);
+  if(fw2 > 0) px(barX + 1, barY + 1, fw2, barH - 2, inWin ? C.green : C.gold);
+  var zs = clamp((spc.shipMin - spc.startMonth) / Math.max(0.01, spc.shipMax - spc.startMonth), 0, 1);
+  px(barX + 1 + Math.round((barW - 2) * zs) - 1, barY - 2, 2, barH + 3, C.redD);
+  var stat = inWin ? '출하 적기! 지금 내보내면 최고가'
+           : (over ? '적정기 지남 — 등급이 떨어져요'
+           : '출하까지 ' + (spc.shipMin - a.month).toFixed(1) + '개월 남음');
+  text(fit(stat, w - SZ(18), SZ(9.5), true), bx + SZ(9), by + SZ(51), SZ(9.5), inWin ? C.greenD : (over ? C.redD : C.ink2), {bold:true});
   ctx.globalAlpha = 1;
 }
 function drawBanner(FB){
@@ -2021,7 +2077,7 @@ function drawBanner(FB){
   var lines = wrapLines(banner.review, w - SZ(70), SZ(10.5));
   var h = SZ(18) + lines.length * SZ(14) + SZ(24);
   var x = FB.x + Math.round((FB.w - w) / 2);
-  var y = FB.y + SZ(56) - Math.round((1 - ease) * 40);
+  var y = FB.y + SZ(96) - Math.round((1 - ease) * 30);
   ctx.globalAlpha = out;
   panel(x, y, w, h, {fill:C.cream, border:C.woodD});
   var bw = SZ(44), bh = SZ(30);
@@ -2038,7 +2094,7 @@ function drawBanner(FB){
 
 /* ───────────── 15. 목장 HUD · 액션바 ───────────── */
 function drawHud(FB){
-  var hb = FB.y, p = SZ(5);
+  var hb = FB.y, p = SZ(6);
   px(VX, 0, VW, SAT, C.sky2);
   px(VX, SAT, VW, hb - SAT, C.cream);
   px(VX, SAT, VW, 2, '#ffffff');
@@ -2046,7 +2102,7 @@ function drawHud(FB){
   for(var yy = SAT + 4; yy < hb - 5; yy += 7) px(VX, yy, VW, 1, 'rgba(190,160,110,0.16)');
 
   var spc = SPECIES[S.species], reg = REGIONS[S.region];
-  var y1 = SAT + p, r1 = SZ(26);
+  var y1 = SAT + p, r1 = SZ(28);
   /* 홈 */
   var hw = SZ(28);
   uiButton(VX + p, y1, hw, r1, {fill:C.cream2, border:C.woodD, size:SZ(10)}, function(){ goTitle(); tapPoint(VX + p + hw / 2, y1 + r1 / 2); });
@@ -2082,7 +2138,7 @@ function drawHud(FB){
   chip(cx0 + wFunds + wDay + wWea + gap * 3, wClean, function(ix, iy){ drawIcon2('broom', ix, iy, Math.max(1, Math.round(1.5 * UI))); }, String(Math.round(S.cleanliness)), S.cleanliness < 40 ? C.redD : C.ink);
 
   /* 스태미나 */
-  var y3 = y1 + r1 + SZ(3), r3 = SZ(15);
+  var y3 = y1 + r1 + SZ(4), r3 = SZ(16);
   text('사육사', VX + p, y3 + Math.round((r3 - SZ(9.5)) / 2), SZ(9.5), C.ink2, {bold:true});
   var bx3 = VX + p + SZ(36), bw3 = VW - p * 2 - SZ(36) - SZ(30);
   px(bx3, y3, bw3, r3, C.creamDD);
@@ -2098,17 +2154,20 @@ function drawHud(FB){
   var mv = Math.round(clamp(S.stamina, 0, 100));
 }
 function drawActionBar(FB){
-  var bh = SZ(62), pad = SZ(7), gap = SZ(6);
-  var ah = bh + pad * 2 + 3 + SAB;
-  var top = H - ah;
-  px(VX, top, VW, 3, C.woodDD);
-  px(VX, top + 3, VW, ah - 3, C.wood);
-  for(var yy = top + 3; yy < H; yy += 8){
-    px(VX, yy, VW, 1, 'rgba(255,255,255,0.14)');
-    px(VX, yy + 4, VW, 1, 'rgba(101,65,29,0.25)');
+  var bh = actBtnH(), pad = actPadH(), gap = SZ(10);
+  var px0 = VX + SZ(8), pw = VW - SZ(16);
+  var top = actTop(), ph = actPanelH();
+  /* 바닥과 띄워 놓은 목재 트레이 */
+  px(px0 + 3, top + 6, pw, ph, 'rgba(40,26,8,0.30)');
+  px(px0, top, pw, ph, C.woodDD);
+  px(px0 + 3, top + 3, pw - 6, ph - 6, C.wood);
+  for(var yy = top + 7; yy < top + ph - 6; yy += 9){
+    px(px0 + 4, yy, pw - 8, 1, 'rgba(255,255,255,0.16)');
+    px(px0 + 4, yy + 4, pw - 8, 1, 'rgba(101,65,29,0.22)');
   }
-  var bw = Math.floor((VW - pad * 2 - gap * 3) / 4);
-  var by = top + 3 + pad;
+  var bw = Math.floor((pw - pad * 2 - gap * 3) / 4);
+  var by = top + pad;
+  var ready = readyCount();
   var acts = [
     {key:'shop', icon:'shop', label:'상점'},
     {key:'feed', icon:'feed', label:'먹이'},
@@ -2116,24 +2175,33 @@ function drawActionBar(FB){
     {key:'ship', icon:'box', label:'출하'}
   ];
   acts.forEach(function(a, i){
-    var x = VX + pad + i * (bw + gap);
-    var press = pointer && pointer.hit && pointer.hit.key === a.key;
+    var x = px0 + pad + i * (bw + gap);
+    var isShip = a.key === 'ship', isFeed = a.key === 'feed';
+    var glow = 0.5 + 0.5 * Math.sin(T * 4.2);
     px(x + 2, by + 5, bw, bh, 'rgba(60,40,10,0.30)');
+    if(isShip && ready > 0){
+      px(x - 3, by - 3, bw + 6, bh + 6, 'rgba(255,206,60,' + (0.16 + 0.26 * glow) + ')');
+      px(x - 1, by - 1, bw + 2, bh + 2, 'rgba(232,168,20,0.55)');
+    }
     px(x, by, bw, bh, C.woodDD);
-    px(x + 3, by + 3, bw - 6, bh - 6, a.key === 'feed' ? '#ffe9a8' : '#fff8e0');
+    var fillCol = isFeed ? '#ffe9a8' : '#fff8e0';
+    if(isShip && ready > 0) fillCol = glow > 0.55 ? '#ffe27a' : '#fff0bb';
+    px(x + 3, by + 3, bw - 6, bh - 6, fillCol);
     px(x + 3, by + 3, bw - 6, 3, 'rgba(255,255,255,0.65)');
-    drawIcon2(a.icon, x + bw / 2, by + Math.round(bh * 0.33), Math.max(2, Math.round(2.2 * UI)));
-    text(a.label, x + bw / 2, by + bh - SZ(22), SZ(12.5), C.ink, {align:'center', bold:true});
-    var badge = null, bcol = C.gold, btcol = C.ink;
-    if(a.key === 'feed'){ var tf = totalFeed(); if(tf > 0) badge = String(tf); }
-    if(a.key === 'clean' && S.manure.length > 0){ badge = String(S.manure.length); bcol = C.red; btcol = C.white; }
-    if(a.key === 'ship'){ var rcn = readyCount(); if(rcn > 0){ badge = String(rcn); bcol = C.green; btcol = C.white; } }
-    if(badge){
+    drawIcon2(a.icon, x + bw / 2, by + Math.round(bh * 0.31), Math.max(2, Math.round(2.2 * UI)));
+    text(a.label, x + bw / 2, by + bh - SZ(27), SZ(13), C.ink, {align:'center', bold:true});
+    var sub = '';
+    if(isFeed) sub = FEEDS[S.feedKey].name + ' ' + (S.inventory[S.feedKey] || 0);
+    if(isShip && ready > 0) sub = '출하 대기 ' + ready;
+    if(sub) text(fit(sub, bw - SZ(6), SZ(8.5), true), x + bw / 2, by + bh - SZ(13), SZ(8.5), (isShip && ready > 0) ? C.greenD : C.ink2, {align:'center', bold:true});
+    if(isShip && ready > 0) drawIcon2('spark', x + bw - SZ(9), by + SZ(8), Math.max(2, Math.round(1.3 * UI)));
+    if(a.key === 'clean' && S.manure.length > 0){
+      var badge = String(S.manure.length);
       var bdw = Math.max(SZ(18), Math.round(measure(badge, SZ(9.5), true)) + SZ(10)), bdh = SZ(15);
       var bdx = x + bw - bdw - SZ(1), bdy = by + SZ(2);
       px(bdx - 1, bdy - 1, bdw + 2, bdh + 2, C.woodDD);
-      px(bdx, bdy, bdw, bdh, bcol);
-      text(badge, bdx + bdw / 2, bdy + Math.round((bdh - SZ(9.5)) / 2), SZ(9.5), btcol, {align:'center', bold:true});
+      px(bdx, bdy, bdw, bdh, C.red);
+      text(badge, bdx + bdw / 2, bdy + Math.round((bdh - SZ(9.5)) / 2), SZ(9.5), C.white, {align:'center', bold:true});
     }
     var fn = function(){
       tapPoint(x + bw / 2, by + bh / 2);
@@ -2146,18 +2214,18 @@ function drawActionBar(FB){
     /* pointerdown 반응용 키 */
     hits[hits.length - 1].key = a.key;
   });
-  /* 안전영역 */
-  if(SAB > 0) px(VX, H - SAB, VW, SAB, C.woodDD);
 }
 function drawRanch(){
-  var FB = fieldBox();
+  var FB = fieldBox(), PB = playBox();
   var now = T;
   if(S.evt && T > S.evt.until) S.evt = null;
-  renderField(FB, now);
+  if(!guideT0) guideT0 = T;
+  renderField(FB, PB, now);
   drawTicker(FB);
-  drawMissionChip(FB);
-  drawEventPopup(FB);
-  drawBanner(FB);
+  drawTopInfo(FB);
+  drawGuide(FB);
+  drawBanner(PB);
+  drawTapCard(PB);
   drawHud(FB);
   drawActionBar(FB);
 }
@@ -2242,7 +2310,7 @@ function drawTitle(){
   var startH = SZ(58), contH = SZ(50);
   var btnX = cx0 - bw / 2;
   var totalH = startH + (hasSave ? contH + SZ(10) : 0);
-  var btnY = H - SAB - SZ(40) - totalH;
+  var btnY = H - SAB - SZ(48) - totalH;
   uiButton(btnX, btnY, bw, startH, {label:'목장 시작', size:SZ(20), bold:true, fill:C.gold, shadow:true}, function(){
     tapPoint(btnX + bw / 2, btnY + startH / 2);
     goSelect();
@@ -2266,7 +2334,7 @@ function drawTitle(){
   var hw2 = Math.min(VW - SZ(20), measure(hint, SZ(9.5), true) + SZ(20));
   panel(cx0 - hw2 / 2, hintY - SZ(4), hw2, SZ(20), {fill:'rgba(255,248,224,0.8)', border:C.creamDD, shadow:false});
   text(fit(hint, hw2 - SZ(10), SZ(9.5), true), cx0, hintY, SZ(9.5), C.woodDD, {align:'center', bold:true});
-  text('v3 · 밝은 목장 업데이트', VX + VW - SZ(8), SAT + SZ(6), SZ(9), C.woodDD, {align:'right', bold:true, shadow:true, shadowColor:'rgba(255,255,255,0.8)', shadowOff:1});
+  text('v4 · 하단 여유·플레이 보완', VX + VW - SZ(8), SAT + SZ(6), SZ(9), C.woodDD, {align:'right', bold:true, shadow:true, shadowColor:'rgba(255,255,255,0.8)', shadowOff:1});
 }
 
 /* ───────────── 17. 지역 선택 화면 ───────────── */
@@ -2377,8 +2445,8 @@ function drawSelect(){
   text(fit(REC_LINE[uiSpecies], w - SZ(18), SZ(10), true), x0 + SZ(11), sy + Math.round((sh - SZ(10)) / 2), SZ(10), C.greenD, {bold:true});
 
   /* 버튼 */
-  var btnH = SZ(48);
-  var btnY = H - SAB - SZ(14) - btnH;
+  var btnH = SZ(50);
+  var btnY = H - SAB - SZ(28) - btnH;
   var cardH = SZ(120);
   var cardY = btnY - SZ(7) - cardH;
   /* 지도 */
@@ -2515,7 +2583,7 @@ function shopContent(bx, oy, bw){
   });
   y += SZ(6);
   y = ghostBtn('목장 처음부터 (초기화)', bx, oy, y, bw, function(){ modal = {type:'reset'}; });
-  y += SZ(12);
+  y += SZ(28);
   return y;
 }
 function shipContent(bx, oy, bw){
@@ -2562,7 +2630,7 @@ function shipContent(bx, oy, bw){
   text('* 적정 체중·개월, 청결, 사료 품질, 방역이 좋을수록 등급이 오릅니다.', bx + SZ(3), oy + y, SZ(9), C.ink3);
   y += SZ(18);
   y = ghostBtn('상점 가기', bx, oy, y, bw, function(){ openSheet('shop'); });
-  y += SZ(12);
+  y += SZ(28);
   return y;
 }
 function sheetContent(type, bx, oy, bw){
