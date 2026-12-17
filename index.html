@@ -1917,7 +1917,7 @@ function onFieldTap(tx, ty){
     var d = Math.hypot(p.x - tx, p.y - ty + speciesSpriteH(a.sp, speciesU(a.sp, PB.w)) * 0.35);
     if(d < bd){ bd = d; best = a; }
   });
-  if(best && bd < Math.max(48, 56 * UI)){
+  if(best && bd < Math.max(60, 66 * UI)){
     S.selected = best.id;
     petAnimal(best);
     tapCard = {id:best.id, t0:T};
@@ -1971,7 +1971,7 @@ function drawEventStrip(x, y, w, h){
 }
 /* 상단 둘째 줄 — 미션 칩(왼쪽) + 사료 칩(오른쪽 컴팩트) */
 function guideActive(){
-  return !!(S && !guideOff && S.shipCount < 1 && (T - guideT0) <= 60);
+  return !!(S && !guideOff && S.shipCount < 1 && (T - guideT0) <= 180);
 }
 function drawTopInfo(FB){
   var h = SZ(26), y = topY() + SZ(22) + SZ(4);
@@ -1981,7 +1981,14 @@ function drawTopInfo(FB){
   var mw = Math.max(SZ(110), FB.w - SZ(16) - feedsW - SZ(6));
   if(guideActive()){
     var gsz = SZ(10);
-    var gstr = (S.tut.clean ? '✓' : '1)') + ' 청소 → ' + (S.tut.feed ? '✓' : '2)') + ' 먹이 → 3) 출하!';
+    var gstr;
+    if(!S.tut.clean || !S.tut.feed){
+      gstr = (S.tut.clean ? '✓' : '1)') + ' 청소 → ' + (S.tut.feed ? '✓' : '2)') + ' 먹이 → 3) 출하!';
+    } else if(readyCount() > 0){
+      gstr = '지금 출하할 수 있어요 → [출하]';
+    } else {
+      gstr = '동물이 자라는 중… 성장하면 출하!';
+    }
     panel(x0, y, mw, h, {fill:'#fff6d4', border:C.goldD, shadow:false});
     px(x0 + 3, y + 3, 4, h - 6, C.gold);
     drawIcon2('target', x0 + SZ(15), y + h / 2, Math.max(2, Math.round(1.4 * UI)));
