@@ -1052,9 +1052,10 @@ function petAnimal(a){
   var uu = speciesU(a.sp, fieldBox().w) + 0.6;
   a.bub = {text: pick(SPECIES[a.sp].voice), t0: T};
   a.hap = 1;
+  a.petT = T;
   S.happy = clamp(S.happy + 1.2, 0, 100);
   S.pets += 1;
-  pushParticles(p.x, p.y - speciesSpriteH(a.sp, uu) * 0.6, 'heart', 4);
+  pushParticles(p.x, p.y - speciesSpriteH(a.sp, uu) * 0.6, 'heart', 6);
   missionProg('pet', 1);
   save();
 }
@@ -1333,14 +1334,15 @@ function drawSun(g, cx, cy, r){
   pxCircle(g, cx, cy, r * 0.62, C.sunCore, 3);
 }
 function drawCloudShape(g, cx, cy, s, now){
-  var parts = [[0,0,1.0],[ -1.05,0.22,0.72],[1.05,0.2,0.8],[ -0.45,-0.42,0.6],[0.55,-0.36,0.56]];
-  parts.forEach(function(p){
-    var w = 30 * s * p[2], h = 17 * s * p[2];
-    g.fillStyle = C.cloudSh;
-    g.fillRect(Math.round(cx + p[0] * 30 * s - w / 2), Math.round(cy + p[1] * 26 * s), Math.round(w), Math.round(h));
-    g.fillStyle = C.cloud;
-    g.fillRect(Math.round(cx + p[0] * 30 * s - w / 2), Math.round(cy + p[1] * 26 * s - 4), Math.round(w), Math.round(h - 5));
-  });
+  var sh = C.cloudSh, cl = C.cloud;
+  var blk = Math.max(2, Math.round(3 * s));
+  pxCircle(g, cx, cy + 4 * s, 26 * s, sh, blk);
+  gpx(g, cx - 30 * s, cy + 1 * s, 62 * s, 7 * s, sh);
+  pxCircle(g, cx - 18 * s, cy - 3 * s, 13 * s, cl, blk);
+  pxCircle(g, cx + 15 * s, cy - 5 * s, 15 * s, cl, blk);
+  pxCircle(g, cx + 1 * s, cy - 10 * s, 12 * s, cl, blk);
+  gpx(g, cx - 29 * s, cy - 1 * s, 58 * s, 8 * s, cl);
+  gpx(g, cx - 22 * s, cy - 6 * s, 30 * s, 4 * s, '#ffffff');
 }
 function ridge(g, fw, baseY, height, color, seed, step, snow){
   g.fillStyle = color;
@@ -1567,6 +1569,34 @@ function buildSceneInto(fw, fh, mode){
   /* 아래쪽 펜스 */
   drawFence(g, fw, fh - 16, '#c98f52');
 
+  if(mode !== 'title'){
+    /* 연못 */
+    var pondX = Math.round(fw * 0.17), pondY = Math.round(fh * 0.80);
+    g.fillStyle = 'rgba(60,40,10,0.14)';
+    g.beginPath(); g.ellipse(pondX, pondY + 3, 30, 12, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#b7e7c3';
+    g.beginPath(); g.ellipse(pondX, pondY, 30, 12, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#8fd8f2';
+    g.beginPath(); g.ellipse(pondX, pondY - 1, 26, 9, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#bfeafd';
+    g.beginPath(); g.ellipse(pondX - 6, pondY - 3, 12, 4, 0, 0, Math.PI * 2); g.fill();
+    gpx(g, pondX + 10, pondY - 2, 8, 2, '#ffffff');
+    gpx(g, pondX - 4, pondY + 4, 4, 2, '#bfeafd');
+    /* 덤불 */
+    var bushes = [[0.32, 0.74], [0.63, 0.86], [0.87, 0.70], [0.46, 0.95]];
+    bushes.forEach(function(b, bi){
+      var bx2 = Math.round(b[0] * fw), by2 = Math.round(b[1] * fh);
+      if(by2 > fh - 40) by2 = fh - 40;
+      gpx(g, bx2 - 11, by2 - 6, 22, 8, '#57a338');
+      gpx(g, bx2 - 8, by2 - 10, 16, 6, '#6cbb47');
+      gpx(g, bx2 - 4, by2 - 13, 9, 5, '#84cf57');
+      gpx(g, bx2 - 2, by2 - 12, 4, 2, '#a6e57c');
+    });
+    /* 안쪽 나무 */
+    drawTree(g, Math.round(fw * 0.955), Math.round(fh * 0.66), 1.15);
+    drawTree(g, Math.round(fw * 0.045), Math.round(fh * 0.62), 0.95);
+  }
+
   return {canvas:tc, fw:fw, fh:fh, skyH:skyH, horizon:horizon, barn:{x:bx, y:horizon, w:bw, h:bh}, mode:mode};
 }
 function buildScene(){
@@ -1593,7 +1623,7 @@ function updateTitleAnimals(dt){
     var dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy);
     if(d < 0.01){
       a.pause -= dt;
-      if(a.pause <= 0){ a.tx = rnd(0.06, 0.94); a.ty = rnd(0.64, 0.94); a.pause = rnd(0.4, 1.8); }
+      if(a.pause <= 0){ a.tx = rnd(0.07, 0.90); a.ty = rnd(0.64, 0.94); a.pause = rnd(0.4, 1.8); }
       return;
     }
     var sp = 0.05 * dt;
@@ -1605,25 +1635,37 @@ function updateTitleAnimals(dt){
 
 /* ───────────── 13. 목장 필드 렌더 ───────────── */
 function drawClouds(FB, now, skyH){
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(FB.x, FB.y, FB.w, Math.max(18, skyH - 4));
+  ctx.clip();
   for(var i = 0; i < 4; i++){
     var sp = 5 + i * 3.2;
-    var x = ((now * sp + i * 197) % (FB.w + 200)) - 100;
-    var y = skyH * (0.14 + (i % 3) * 0.20);
-    drawCloudShape(ctx, FB.x + x, FB.y + y, 0.75 + (i % 2) * 0.45, now);
+    var x = ((now * sp + i * 211) % (FB.w + 220)) - 110;
+    var y = skyH * (0.16 + (i % 3) * 0.14);
+    drawCloudShape(ctx, FB.x + x, FB.y + y, 0.7 + (i % 2) * 0.4, now);
   }
+  ctx.restore();
 }
 function drawFeedPile(x, y, now, p){
-  var k = clamp(p.amount / 4.2, 0.25, 1);
-  ctx.fillStyle = 'rgba(60,40,10,0.14)';
-  ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y) + 3, 12 * k + 4, 4, 0, 0, Math.PI * 2); ctx.fill();
-  var n = Math.round(4 + 8 * k);
-  for(var i = 0; i < n; i++){
-    var ang = hsh(i * 7.7 + p.x * 30) * Math.PI * 2;
-    var rad = hsh(i * 3.1 + p.y * 20) * 10 * k;
+  var k = clamp(p.amount / 4.2, 0.35, 1);
+  ctx.fillStyle = 'rgba(60,40,10,0.16)';
+  ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y) + 4, 16 * k + 5, 5, 0, 0, Math.PI * 2); ctx.fill();
+  /* 사료 더미 */
+  var rows = [[16, 5, 0], [13, 5, -4], [9, 4, -8], [5, 3, -11]];
+  rows.forEach(function(r, i){
+    var w2 = Math.round(r[0] * k * 1.5), hh2 = Math.round(r[1] * k);
+    px(x - w2 / 2, y + r[2] * k, w2, hh2, (i === 3) ? p.col : (i === 2 ? p.col2 : p.col));
+    px(x - w2 / 2, y + r[2] * k, w2, 2, p.col);
+  });
+  /* 낟알 */
+  var n = Math.round(6 + 8 * k);
+  for(var i2 = 0; i2 < n; i2++){
+    var ang = hsh(i2 * 7.7 + p.x * 30) * Math.PI * 2;
+    var rad = 8 + hsh(i2 * 3.1 + p.y * 20) * 14 * k;
     var gx = Math.round(x + Math.cos(ang) * rad);
-    var gy = Math.round(y + Math.sin(ang) * rad * 0.45 - 2);
-    px(gx, gy, 3, 2, (i % 3 === 0) ? p.col2 : p.col);
-    if(i % 4 === 0) px(gx, gy - 2, 2, 2, p.col);
+    var gy = Math.round(y + Math.sin(ang) * rad * 0.42 + 2);
+    px(gx, gy, 4, 3, (i2 % 3 === 0) ? p.col2 : p.col);
   }
 }
 function drawManure(x, y, now){
@@ -1655,6 +1697,7 @@ function drawBubble(x, y, msg, alpha){
 function drawAnimal(a, FB, now){
   var p = animalPos(a, FB);
   var u = speciesU(a.sp, FB.w) + 0.6;
+  if(a.petT && T - a.petT < 0.28) u += 0.8;
   var x = Math.round(p.x), y = Math.round(p.y);
   var sprH = speciesSpriteH(a.sp, u);
   var sw = (a.sp === 'cow' ? 10 : (a.sp === 'pig' ? 9 : 5.5)) * u;
@@ -1786,7 +1829,7 @@ function drawSweep(FB, now){
   ctx.globalAlpha = 1;
 }
 function drawSelInfo(FB){
-  var pw = FB.w - SZ(16), phh = SZ(40), px0 = FB.x + SZ(8), py0 = FB.y + FB.h - SZ(26) - SZ(6) - phh;
+  var pw = FB.w - SZ(16), phh = SZ(48), px0 = FB.x + SZ(8), py0 = FB.y + FB.h - SZ(26) - SZ(6) - phh;
   panel(px0, py0, pw, phh, {fill:'rgba(255,248,224,0.97)', border:C.woodD});
   var a = S.selected ? findAnimal(S.selected) : null;
   if(!a && S.animals.length) a = S.animals[0];
@@ -1805,7 +1848,7 @@ function drawSelInfo(FB){
   px(chipX, chipY, chipW, chipH, inWin ? C.green : (a.month < spc.shipMin ? C.gold : '#e0a45c'));
   text(chipTxt, chipX + chipW / 2, chipY + Math.round((chipH - SZ(10)) / 2), SZ(10), inWin ? C.white : C.ink, {align:'center', bold:true});
   /* 성장 게이지 */
-  var gx = px0 + SZ(8), gw = pw - SZ(16) - chipW - SZ(20), gy = py0 + SZ(20), gh = SZ(8);
+  var gx = px0 + SZ(8), gw = pw - SZ(16) - chipW - SZ(20), gy = py0 + SZ(23), gh = SZ(8);
   px(gx, gy, gw, gh, C.woodD); px(gx + 1, gy + 1, gw - 2, gh - 2, '#f2e6c8');
   var total = spc.maxMonth - spc.startMonth;
   var zs = clamp((spc.shipMin - spc.startMonth) / total, 0, 1) * (gw - 2);
@@ -1815,7 +1858,7 @@ function drawSelInfo(FB){
   px(gx + 1 + nx, gy - 2, 4, gh + 3, C.redD);
   px(gx + 1 + nx, gy - 2, 4, 1, C.cream);
   text(a.month.toFixed(1) + '개월 · ' + Math.round(a.weight) + 'kg · ' + (inWin ? '출하 적기!' : '적정 ' + spc.shipMin + '~' + spc.shipMax + '개월'),
-    px0 + SZ(8), py0 + SZ(29), SZ(9.5), inWin ? C.greenD : C.ink2, {shadow:false});
+    px0 + SZ(8), py0 + SZ(34), SZ(9.5), inWin ? C.greenD : C.ink2, {shadow:false});
 }
 function drawFeedChips(FB){
   var ch = SZ(24), y = FB.y + FB.h - ch - SZ(2);
@@ -1898,11 +1941,13 @@ function drawTicker(FB){
   var str = tickerText();
   var size = SZ(10.5);
   var sw = measure(str, size, true);
-  var off = (T * 42) % Math.max(1, (sw + tw));
+  var gapPx = SZ(52);
+  var off = (T * 40) % Math.max(1, (sw + gapPx));
   ctx.save();
   ctx.beginPath(); ctx.rect(tx0, y + 2, tw, h - 4); ctx.clip();
-  text(str, tx0 + tw - off, y + Math.round((h - size) / 2), size, C.ink, {bold:true});
-  if(sw < tw) text(str, tx0 + tw - off, y + Math.round((h - size) / 2), size, C.ink, {bold:true});
+  for(var sx2 = tx0 + tw - off; sx2 > tx0 - sw - gapPx; sx2 -= (sw + gapPx)){
+    text(str, sx2, y + Math.round((h - size) / 2), size, C.ink, {bold:true});
+  }
   ctx.restore();
 }
 function drawMissionChip(FB){
@@ -1910,12 +1955,12 @@ function drawMissionChip(FB){
   var m = S.mission;
   var txt = m.text + ' ' + m.prog + '/' + m.n;
   var size = SZ(9.5);
-  var w = Math.min(FB.w - SZ(20), measure(txt, size, true) + SZ(30)), h = SZ(20);
+  var w = Math.min(FB.w - SZ(20), measure(txt, size, true) + SZ(34)), h = SZ(20);
   var x = FB.x + SZ(7), y = FB.y + SZ(4) + SZ(24);
   panel(x, y, w, h, {fill:'rgba(255,255,255,0.85)', border:C.greenD, shadow:false});
-  px(x + 3, y + 3, SZ(13), h - 6, C.green);
-  text('✓', x + 3 + SZ(6), y + SZ(4), SZ(10), C.white, {align:'center', bold:true});
-  text(fit(txt, w - SZ(24), size, true), x + SZ(20), y + Math.round((h - size) / 2), size, C.greenD, {bold:true});
+  px(x + 3, y + 3, SZ(14), h - 6, C.green);
+  text('✓', x + 3 + SZ(7), y + SZ(4), SZ(10), C.white, {align:'center', bold:true});
+  text(fit(txt, w - SZ(30), size, true), x + SZ(24), y + Math.round((h - size) / 2), size, C.greenD, {bold:true});
 }
 function drawEventPopup(FB){
   if(!eventPopup) return;
@@ -2111,10 +2156,6 @@ function drawLogo(cx, cy, size){
   grd.addColorStop(1, '#f2a92c');
   ctx.fillStyle = grd;
   ctx.fillText(LOGO_LINE, cx, cy);
-  ctx.fillStyle = 'rgba(255,255,255,0.55)';
-  ctx.fillText(LOGO_LINE, cx, cy - 2);
-  ctx.fillStyle = grd;
-  ctx.fillText(LOGO_LINE, cx, cy);
 }
 function drawTitleAnimals(now){
   var list = titleAnimals.slice().sort(function(a, b){ return a.y - b.y; });
@@ -2164,8 +2205,8 @@ function drawTitle(){
   if(hasSave){
     var info = '저장된 목장 · ' + SPECIES[S.species].name + ' · ' + REGIONS[S.region].name + ' · D+' + Math.floor(S.day);
     var iw = Math.min(VW - 40, measure(info, SZ(10.5), true) + SZ(24));
-    panel(cx0 - iw / 2, ly + logoSize * 0.95, iw, SZ(22), {fill:'rgba(255,255,255,0.85)', border:C.greenD, shadow:false});
-    text(fit(info, iw - SZ(12), SZ(10.5), true), cx0, ly + logoSize * 0.95 + SZ(5), SZ(10.5), C.greenD, {align:'center', bold:true});
+    panel(cx0 - iw / 2, ly + logoSize * 1.08, iw, SZ(22), {fill:'rgba(255,255,255,0.85)', border:C.greenD, shadow:false});
+    text(fit(info, iw - SZ(12), SZ(10.5), true), cx0, ly + logoSize * 1.08 + SZ(5), SZ(10.5), C.greenD, {align:'center', bold:true});
   }
 
   /* 버튼 */
@@ -2173,7 +2214,7 @@ function drawTitle(){
   var startH = SZ(58), contH = SZ(50);
   var btnX = cx0 - bw / 2;
   var totalH = startH + (hasSave ? contH + SZ(10) : 0);
-  var btnY = H - SAB - SZ(26) - totalH;
+  var btnY = H - SAB - SZ(40) - totalH;
   uiButton(btnX, btnY, bw, startH, {label:'목장 시작', size:SZ(20), bold:true, fill:C.gold, shadow:true}, function(){
     tapPoint(btnX + bw / 2, btnY + startH / 2);
     goSelect();
@@ -2192,7 +2233,11 @@ function drawTitle(){
     drawIcon2('home', btnX + SZ(28), cy2 + contH / 2, Math.max(2, Math.round(1.8 * UI)));
   }
   /* 하단 안내 */
-  text('소 · 돼지 · 닭을 고르고, 지역을 골라 목장을 키워요', cx0, H - SAB - SZ(14), SZ(9.5), C.woodDD, {align:'center', bold:true, shadow:true, shadowColor:'rgba(255,255,255,0.8)', shadowOff:1});
+  var hintY = H - SAB - SZ(22);
+  var hint = '소 · 돼지 · 닭을 고르고, 지역을 골라 목장을 키워요';
+  var hw2 = Math.min(VW - SZ(20), measure(hint, SZ(9.5), true) + SZ(20));
+  panel(cx0 - hw2 / 2, hintY - SZ(4), hw2, SZ(20), {fill:'rgba(255,248,224,0.8)', border:C.creamDD, shadow:false});
+  text(fit(hint, hw2 - SZ(10), SZ(9.5), true), cx0, hintY, SZ(9.5), C.woodDD, {align:'center', bold:true});
   text('v3 · 밝은 목장 업데이트', VX + VW - SZ(8), SAT + SZ(6), SZ(9), C.woodDD, {align:'right', bold:true, shadow:true, shadowColor:'rgba(255,255,255,0.8)', shadowOff:1});
 }
 
@@ -2250,7 +2295,7 @@ function drawRegionCard(x, y, w, h){
     drawIcon2('star', scx, y + SZ(15), 1, on ? {Y:C.gold, D:C.goldD} : {Y:'#e4d6b4', D:'#cbb994'});
   }
   for(var dx = x + SZ(11); dx < x + w - SZ(11); dx += 8) px(dx, y + SZ(28), 5, 2, C.creamD);
-  var ly = x + SZ(11), vy = x + SZ(72), rh = SZ(20), ry = y + SZ(33);
+  var ly = x + SZ(11), vy = x + SZ(72), rh = SZ(19), ry = y + SZ(31);
   text('기후', ly, ry + Math.round((rh - SZ(10.5)) / 2), SZ(10.5), C.ink2);
   text(fit(reg.climate, x + w - SZ(13) - vy, SZ(11), true), vy, ry + Math.round((rh - SZ(11)) / 2), SZ(11), C.ink, {bold:true});
   ry += rh;
@@ -2268,8 +2313,8 @@ function drawRegionCard(x, y, w, h){
   /* 하단 : 브랜드 · 지표 */
   var mv = reg[sp].v, mn = spc.metricNames;
   var foot = spc.name + ' · ' + reg.brand[sp] + ' · ' + mn[0] + ' ' + mv[0][0] + ' · ' + mn[1] + ' ' + mv[1][0] + ' · ' + mn[2] + ' ' + mv[2][0];
-  px(x + SZ(11), y + h - SZ(16), 4, 4, C.goldD);
-  text(fit(foot, w - SZ(30), SZ(9.5), true), x + SZ(19), y + h - SZ(20), SZ(9.5), C.ink2, {bold:true});
+  px(x + SZ(11), y + h - SZ(15), 4, 4, C.goldD);
+  text(fit(foot, w - SZ(30), SZ(9.5), true), x + SZ(19), y + h - SZ(19), SZ(9.5), C.ink2, {bold:true});
 }
 function drawSelect(){
   var now = T;
@@ -2293,7 +2338,7 @@ function drawSelect(){
     var tx = x0 + i * (tabW + gap), on = uiSpecies === k;
     panel(tx, tabY, tabW, tabH, {fill:on ? '#fff2c0' : C.cream, border:on ? C.redD : C.woodD, shadow:false});
     if(on) px(tx + 3, tabY + 3, tabW - 6, 3, C.gold);
-    drawSpeciesMini(k, tx + Math.round(tabW * 0.26), tabY + Math.round(tabH / 2), Math.max(2, Math.round(1.7 * UI)));
+    drawSpeciesMini(k, tx + Math.round(tabW * 0.26), tabY + Math.round(tabH / 2), Math.max(2, Math.round(2.1 * UI)));
     text(SPECIES[k].name, tx + Math.round(tabW * 0.55), tabY + Math.round((tabH - SZ(15)) / 2), SZ(15), on ? C.redD : C.ink, {bold:true});
     addHit(tx, tabY, tabW, tabH, function(){ uiSpecies = k; tapPoint(tx + tabW / 2, tabY + tabH / 2); });
   });
@@ -2305,16 +2350,25 @@ function drawSelect(){
 
   /* 버튼 */
   var btnH = SZ(48);
-  var btnY = H - SAB - SZ(10) - btnH;
-  var cardH = SZ(104);
-  var cardY = btnY - SZ(6) - cardH;
+  var btnY = H - SAB - SZ(14) - btnH;
+  var cardH = SZ(120);
+  var cardY = btnY - SZ(7) - cardH;
   /* 지도 */
   var mapY0 = sy + sh + SZ(4), mapY1 = cardY - SZ(4);
   var cell = Math.floor(Math.min((VW - SZ(24)) / MAP_COLS, (mapY1 - mapY0) / MAP_ROWS_N));
   cell = Math.max(5, cell);
   var mapX = Math.round(VX + (VW - MAP_COLS * cell) / 2);
   var mapY = Math.round(mapY0 + ((mapY1 - mapY0) - MAP_ROWS_N * cell) / 2);
-  panel(VX + SZ(6), mapY0 - SZ(2), VW - SZ(12), mapY1 - mapY0 + SZ(2), {fill:'rgba(220,244,255,0.75)', border:C.blueD, shadow:false});
+  /* 바다 */
+  var mpx = VX + SZ(6), mpy = mapY0 - SZ(2), mpw = VW - SZ(12), mph = mapY1 - mapY0 + SZ(2);
+  panel(mpx, mpy, mpw, mph, {fill:'#cdeefb', border:C.blueD, shadow:false});
+  for(var wy = mpy + SZ(10); wy < mpy + mph - SZ(6); wy += SZ(16)){
+    for(var wx = mpx + SZ(8); wx < mpx + mpw - SZ(10); wx += SZ(34)){
+      var wv = Math.sin((wx + wy) * 0.4 + now * 1.2) * 2;
+      px(wx + wv, wy, SZ(7), 2, 'rgba(120,200,235,0.45)');
+      px(wx + wv + SZ(9), wy + SZ(4), SZ(5), 2, 'rgba(160,220,245,0.4)');
+    }
+  }
   drawDotMap(mapX, mapY, cell, now);
   REGION_ORDER.forEach(function(id){
     var reg = REGIONS[id];
@@ -2348,8 +2402,8 @@ function cardBg(x, y, w, h){
 function itemRow(bx, oy, y, bw, o){
   var h = SZ(48);
   cardBg(bx, oy + y, bw, h);
-  if(o.icon) o.icon(bx + SZ(23), oy + y + h / 2);
-  var tx = bx + SZ(47), maxTW = Math.max(40, bw - SZ(47) - SZ(78) - SZ(6));
+  if(o.icon) o.icon(bx + SZ(26), oy + y + h / 2);
+  var tx = bx + SZ(52), maxTW = Math.max(40, bw - SZ(52) - SZ(78) - SZ(6));
   text(fit(o.name, maxTW, SZ(12), true), tx, oy + y + SZ(5), SZ(12), o.muted ? C.ink3 : C.ink, {bold:true});
   if(o.sub) text(fit(o.sub, maxTW, SZ(9.5)), tx, oy + y + SZ(21), SZ(9.5), C.ink2);
   if(o.sub2) text(fit(o.sub2, maxTW, SZ(9.5), true), tx, oy + y + SZ(34), SZ(9.5), o.sub2Color || C.greenD, {bold:true});
