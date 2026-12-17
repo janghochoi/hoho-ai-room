@@ -1625,26 +1625,21 @@ function buildTitleScene(){
   titleScene = buildSceneInto(VW, H, 'title');
   titleSceneDirty = false;
   if(!titleAnimals.length){
-    var sps = ['cow','pig','chicken','cow','chicken','pig'];
-    for(var i = 0; i < 6; i++){
+    var sps = ['cow', 'pig', 'chicken', 'cow', 'pig'];
+    for(var i = 0; i < sps.length; i++){
       titleAnimals.push({
-        sp: sps[i], x: rnd(0.08, 0.90), y: rnd(0.58, 0.76), tx: rnd(0.08, 0.90), ty: rnd(0.58, 0.76),
-        dir: 1, phase: rnd(0, 6), vt: Math.random(), pause: rnd(0, 2)
+        sp: sps[i], x: 0.12 + i * 0.18, y: 0.575 + (i % 3) * 0.065,
+        vx: ((i % 2) ? -1 : 1) * rnd(0.028, 0.05), dir: 1, phase: rnd(0, 6), vt: Math.random()
       });
     }
   }
 }
 function updateTitleAnimals(dt){
   titleAnimals.forEach(function(a){
-    var dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy);
-    if(d < 0.01){
-      a.pause -= dt;
-      if(a.pause <= 0){ a.tx = rnd(0.07, 0.90); a.ty = rnd(0.57, 0.76); a.pause = rnd(0.4, 1.8); }
-      return;
-    }
-    var sp = 0.05 * dt;
-    a.x += dx / d * sp; a.y += dy / d * sp;
-    if(Math.abs(dx) > 0.001) a.dir = dx < 0 ? -1 : 1;
+    a.x += a.vx * dt;
+    if(a.x > 0.90){ a.x = 0.90; a.vx = -Math.abs(a.vx); }
+    if(a.x < 0.09){ a.x = 0.09; a.vx = Math.abs(a.vx); }
+    a.dir = a.vx > 0 ? 1 : -1;
     a.phase += dt * 9;
   });
 }
@@ -2199,8 +2194,8 @@ function drawTitleAnimals(now){
     var sprH = speciesSpriteH(a.sp, u);
     ctx.fillStyle = 'rgba(60,45,15,0.18)';
     ctx.beginPath(); ctx.ellipse(x, y + 1, (a.sp === 'chicken' ? 5.5 : 10) * u, Math.max(3, u * 1.4), 0, 0, Math.PI * 2); ctx.fill();
-    var walking = Math.abs(a.tx - a.x) > 0.01 || Math.abs(a.ty - a.y) > 0.01;
-    var bob = walking ? Math.abs(Math.sin(a.phase)) * u * 0.9 : Math.sin(now * 1.6 + a.vt * 8) * u * 0.3;
+    var walking = true;
+    var bob = Math.abs(Math.sin(a.phase)) * u * 0.9;
     if(a.sp === 'cow') drawCow(ctx, x, y - bob, u, a.dir, walking ? a.phase : 0, false, true, a.vt);
     else if(a.sp === 'pig') drawPig(ctx, x, y - bob, u, a.dir, walking ? a.phase : 0, false, true, a.vt);
     else drawChicken(ctx, x, y - bob, u, a.dir, walking ? a.phase : 0, false, true, a.vt);
